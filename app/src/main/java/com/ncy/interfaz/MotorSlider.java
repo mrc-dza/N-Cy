@@ -6,8 +6,8 @@ import com.ncy.utilidades.Constantes;
 
 public class MotorSlider {
 
-    // Eliminamos el 'static final' porque ahora depende de la pantalla del dispositivo
-    private final float umbralSlider; 
+    private final float umbralSliderX;
+    private final float umbralSliderY;
 
     private static final int GESTO_IZQUIERDA = 5;
     private static final int GESTO_DERECHA   = 6;
@@ -24,13 +24,13 @@ public class MotorSlider {
 
     private final OnSliderListener listener;
 
-    // AÑADIDO: Recibimos el Context en el constructor para leer la densidad de la pantalla
     public MotorSlider(Context contexto, OnSliderListener listener) {
         this.listener = listener;
+        float densidad = contexto.getResources().getDisplayMetrics().density;
         
-        // 20dp es un movimiento estándar muy cómodo. Lo multiplicamos por la densidad.
-        float baseDp = 20f; 
-        this.umbralSlider = baseDp * contexto.getResources().getDisplayMetrics().density;
+        // Horizontal rápido (7dp) para el cursor, Vertical más rígido (20dp) para evitar errores
+        this.umbralSliderX = 7f * densidad; 
+        this.umbralSliderY = 20f * densidad; 
     }
 
     public void reiniciar(float x, float y) {
@@ -49,12 +49,11 @@ public class MotorSlider {
         float deltaX = xActual - ultimoX;
         float deltaY = yActual - ultimoY;
 
-        // Comparamos contra nuestro nuevo umbral dinámico
-        if (Math.abs(deltaX) > umbralSlider) {
+        if (Math.abs(deltaX) > umbralSliderX) {
             return despacharSlider(teclaActiva, deltaX > 0 ? GESTO_DERECHA : GESTO_IZQUIERDA, xActual, ultimoY);
         }
 
-        if (Math.abs(deltaY) > umbralSlider) {
+        if (Math.abs(deltaY) > umbralSliderY) {
             return despacharSlider(teclaActiva, deltaY > 0 ? GESTO_ABAJO : GESTO_ARRIBA, ultimoX, yActual);
         }
 

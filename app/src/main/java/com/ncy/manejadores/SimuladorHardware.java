@@ -82,8 +82,6 @@ public class SimuladorHardware {
         Constantes.CODIGO_SUPRIMIR, Constantes.CODIGO_INSERT, Constantes.CODIGO_SCROLL_LOCK,
         Constantes.CODIGO_FLECHA_ARRIBA, Constantes.CODIGO_FLECHA_ABAJO,
         Constantes.CODIGO_FLECHA_IZQUIERDA, Constantes.CODIGO_FLECHA_DERECHA,
-        Constantes.CODIGO_CURSOR_ARRIBA, Constantes.CODIGO_CURSOR_ABAJO,
-        Constantes.CODIGO_CURSOR_IZQUIERDA, Constantes.CODIGO_CURSOR_DERECHA,
         Constantes.CODIGO_F1,  Constantes.CODIGO_F2,  Constantes.CODIGO_F3,
         Constantes.CODIGO_F4,  Constantes.CODIGO_F5, 
         Constantes.CODIGO_F6,

@@ -1,7 +1,9 @@
 package com.ncy.utilidades;
 
 public class ConversionAltura {
-    private static final int SEEKBAR_MAX = 50;
+    // El slider tendrá 100 pasos (de 0 a 100)
+    private static final int SEEKBAR_MAX = 100;
+    // El porcentaje mínimo (cuando el slider está en 0) será 50%
     private static final int PORCENTAJE_BASE = 50;
 
     public static int pxAPorcentaje(int px, int base) {
@@ -9,12 +11,16 @@ public class ConversionAltura {
     }
 
     public static int porcentajeAProgreso(int pct) {
-        return Math.max(0, Math.min((pct - PORCENTAJE_BASE) / 2, SEEKBAR_MAX));
+        // Restamos la base para mapear el porcentaje (50-150) al progreso del slider (0-100)
+        return Math.max(0, Math.min(pct - PORCENTAJE_BASE, SEEKBAR_MAX));
     }
 
     public static int progresoAPorcentaje(int progreso) {
-        return (progreso * 2) + PORCENTAJE_BASE;
+        // Sumamos la base para convertir el progreso del slider (0-100) a porcentaje (50-150)
+        return progreso + PORCENTAJE_BASE;
     }
 
-    public static int getMax() { return SEEKBAR_MAX; }
+    public static int getMax() { 
+        return SEEKBAR_MAX; 
+    }
 }

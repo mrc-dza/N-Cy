@@ -24,16 +24,13 @@ import java.util.List;
 public class SettingsActivity extends Activity {
 
     private LayoutInflater inflador;
-    private int alturaBasePx;
     private TemaVisualUI temaUI;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AppServicios.init(this);
         
         inflador = LayoutInflater.from(this);
-        alturaBasePx = AppServicios.getGestorTema().obtenerTemaActivo().getAlturaFilaBasePx();
         temaUI = AppServicios.getGestorTemaUI().obtenerTemaActivo();
         
         setContentView(R.layout.activity_settings);
@@ -43,14 +40,6 @@ public class SettingsActivity extends Activity {
         ((TextView) findViewById(R.id.txtSettingsTitle)).setTextColor(temaUI.getColorTextoPrincipal());
         ((TextView) findViewById(R.id.txtSettingsSubtitle)).setTextColor(temaUI.getColorTextoSecundario());
         
-        // Estilizar botón de volver
-        View btnBack = findViewById(R.id.btnBackSettings);
-        ImageView imgBack = findViewById(R.id.imgBackIcon);
-        if (btnBack != null && imgBack != null) {
-            UiHelper.aplicarBotonVolver(btnBack, temaUI.getColorFondoCirculo(), temaUI.getColorBordeCard());
-            imgBack.setColorFilter(temaUI.getColorTextoPrincipal());
-            btnBack.setOnClickListener(v -> finish());
-        }
 
         construirInterfazIterativa();
     }
@@ -71,13 +60,13 @@ public class SettingsActivity extends Activity {
         LinearLayout grupoComportamiento = crearGrupo();
 
         List<ConfigItem.Switch> itemsComportamiento = Arrays.asList(
-            new ConfigItem.Switch("Vibrar al pulsar", "Respuesta háptica en las teclas",
+            new ConfigItem.Switch(getString(R.string.settings_vibration_title), getString(R.string.settings_vibration_desc),
                 repo::leerVibracion, repo::guardarVibracion),
                 
-            new ConfigItem.Switch("Barra de herramientas", "Atajos en la parte superior",
+            new ConfigItem.Switch(getString(R.string.settings_bar_title), getString(R.string.settings_bar_desc),
                 repo::leerMostrarBarra, repo::guardarMostrarBarra),
                 
-            new ConfigItem.Switch("Mayúsculas automáticas", "Inicia oraciones con mayúscula",
+            new ConfigItem.Switch(getString(R.string.settings_caps_title), getString(R.string.settings_caps_desc),
                 repo::leerAutoMayusculas, repo::guardarAutoMayusculas)
         );
 
@@ -89,17 +78,37 @@ public class SettingsActivity extends Activity {
 
         // SECCIÓN 3: TAMAÑO
         contenedor.addView(crearLabelSeccion("Tamaño"));
-        ConfigItem.Slider itemTamano = new ConfigItem.Slider("Altura del Teclado", "Ajusta el espacio vertical de las teclas",
+
+        // CREAMOS EL GRUPO PARA QUE TENGA LOS MÁRGENES CORRECTOS
+        LinearLayout grupoTamano = crearGrupo();
+
+
+        // Slider para el modo Vertical
+        ConfigItem.Slider itemTamanoVertical = new ConfigItem.Slider(
+                getString(R.string.settings_height_title), 
+                getString(R.string.settings_height_desc),
                 0, ConversionAltura.getMax(),
-                () -> ConversionAltura.porcentajeAProgreso(ConversionAltura.pxAPorcentaje(repo.leerAlturaTeclado(), alturaBasePx)),
-                progreso -> repo.guardarAlturaTeclado(Math.round(alturaBasePx * (ConversionAltura.progresoAPorcentaje(progreso) / 100f))));
+                () -> ConversionAltura.porcentajeAProgreso(repo.leerAlturaTeclado()),
+                progreso -> repo.guardarAlturaTeclado(ConversionAltura.progresoAPorcentaje(progreso)));
+
+        // Slider para el modo Horizontal
+        ConfigItem.Slider itemTamanoHorizontal = new ConfigItem.Slider(
+                getString(R.string.settings_height_horizontal_title), 
+                getString(R.string.settings_height_desc),
+                0, ConversionAltura.getMax(),
+                () -> ConversionAltura.porcentajeAProgreso(repo.leerAlturaTecladoHorizontal()),
+                progreso -> repo.guardarAlturaTecladoHorizontal(ConversionAltura.progresoAPorcentaje(progreso)));
+
+        // Añadimos ambos al grupo con un separador en medio
+        grupoTamano.addView(crearTarjetaSlider(itemTamanoVertical));
+        agregarSeparador(grupoTamano);
+        grupoTamano.addView(crearTarjetaSlider(itemTamanoHorizontal));
         
-        contenedor.addView(crearTarjetaSlider(itemTamano));
+        contenedor.addView(grupoTamano);
+
     }
 
-    // =========================================================
     // CONSTRUCTORES DE ESTRUCTURA CSS
-    // =========================================================
 
     private TextView crearLabelSeccion(String texto) {
         TextView tv = new TextView(this);
@@ -152,12 +161,13 @@ public class SettingsActivity extends Activity {
         String temaActual = AppServicios.getRepositorio().leerIdTemaTeclado();
         
         ConfigItem.Info itemTema = new ConfigItem.Info(
-            "Tema del Teclado", "Actualmente activo", temaActual,
+            getString(R.string.settings_theme_title), "Actualmente activo", temaActual,
             () -> {
+
                 String[] temasDisponibles = AppServicios.getGestorTema().obtenerTemasDisponibles();
                 int indiceActivo = java.util.Arrays.asList(temasDisponibles).indexOf(temaActual);
 
-                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                new AlertDialog.Builder(this)
                 .setTitle("Selecciona un tema")
                 .setSingleChoiceItems(temasDisponibles, indiceActivo, (dialog, cualElijio) -> {
                     AppServicios.getGestorTema().cambiarTema(temasDisponibles[cualElijio]);
@@ -172,9 +182,7 @@ public class SettingsActivity extends Activity {
 
         TextView txtBadge = card.findViewById(R.id.txtBadge);
         txtBadge.setText(itemTema.valorActual);
-        // Usa el color circular para el fondo de la pastilla y el acento para el texto
-        UiHelper.aplicarFondoBadge(txtBadge, temaUI.getColorFondoCirculo(), temaUI.getColorAcento());
-
+        txtBadge.setTextColor(temaUI.getColorAcento());
         card.setOnClickListener(v -> itemTema.accionClick.run());
         return card;
     }
@@ -188,14 +196,13 @@ public class SettingsActivity extends Activity {
         swOpcion.setOnCheckedChangeListener(null);
         swOpcion.setChecked(item.lector.getAsBoolean());
         swOpcion.setOnCheckedChangeListener((v, isChecked) -> item.escritor.accept(isChecked));
-        
+
         card.setOnClickListener(v -> swOpcion.toggle());
         return card;
     }
 
     private View crearTarjetaSlider(ConfigItem.Slider item) {
         View card = inflador.inflate(R.layout.item_config_slider, null);
-        UiHelper.aplicarFondoGrupo(card, temaUI.getColorFondoCard(), temaUI.getColorBordeCard()); 
         configurarTextos(card, item);
         
         TextView txtValor = card.findViewById(R.id.txtValorSlider);
@@ -218,7 +225,7 @@ public class SettingsActivity extends Activity {
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
-        
+
         return card;
     }
 }

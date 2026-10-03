@@ -63,7 +63,7 @@ public class FabricaTeclas {
         REGISTRO.put("cursor_down",  p -> con(new TeclaAccion(Constantes.CODIGO_CURSOR_ABAJO,     "↓"), R.drawable.ic_down));
         REGISTRO.put("cursor_left",  p -> con(new TeclaAccion(Constantes.CODIGO_CURSOR_IZQUIERDA, "←"), R.drawable.ic_left));
         REGISTRO.put("cursor_right", p -> con(new TeclaAccion(Constantes.CODIGO_CURSOR_DERECHA,   "→"), R.drawable.ic_right));
-        
+        REGISTRO.put("limpiar_historial", p -> con(new TeclaAccion(Constantes.CODIGO_LIMPIAR_HISTORIAL, p.obtenerEtiqueta("key_clear_history", "Vaciar")), R.drawable.ic_borrar));
         for (int i = 1; i <= 12; i++) {
             final int n = i;
             REGISTRO.put("f" + n, p -> new TeclaAccion(Constantes.CODIGO_F1 - (n - 1), "F" + n));

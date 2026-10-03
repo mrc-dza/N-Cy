@@ -1,12 +1,12 @@
 package com.ncy.manejadores;
 
+import android.icu.text.BreakIterator;
 import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
 import com.ncy.estado.EstadoTeclado;
 import com.ncy.modelo.TeclaCaracter;
-import com.ncy.modelo.TeclaEmoji;
 import com.ncy.modelo.TeclaMacro;
 import com.ncy.utilidades.Constantes;
 
@@ -18,7 +18,6 @@ public class ManejadorEdicion {
     private final EstadoTeclado estado;
     private final SimuladorHardware simulador;
 
-
     public ManejadorEdicion(EstadoTeclado estado, SimuladorHardware simulador) {
         this.estado = estado;
         this.simulador = simulador;
@@ -28,14 +27,13 @@ public class ManejadorEdicion {
         this.conexion = conexion;
     }
 
-    public void procesarMacro(TeclaMacro tecla) {
-        if (conexion == null) return;
-        conexion.commitText(tecla.obtenerTextoLargo(), 1);
+    public void insertarTexto(String texto) {
+        if (conexion == null || texto == null || texto.isEmpty()) return;
+        conexion.commitText(texto, 1);
     }
 
-    public void procesarEmoji(TeclaEmoji tecla) {
-        if (conexion == null) return;
-        conexion.commitText(tecla.obtenerEmoji(), 1);
+    public void procesarMacro(TeclaMacro tecla) {
+        insertarTexto(tecla.obtenerTextoLargo());
     }
 
     public void procesarCaracter(TeclaCaracter tecla) {
@@ -73,7 +71,7 @@ public class ManejadorEdicion {
                 if (seleccion != null && seleccion.length() > 0) {
                     conexion.commitText("", 1);
                 } else {
-                    conexion.deleteSurroundingText(1, 0);
+                    borrarUnGrafema();
                 }
             }
             case Constantes.CODIGO_BORRAR_PALABRA -> borrarPalabraHaciaAtras();
@@ -82,7 +80,6 @@ public class ManejadorEdicion {
             case Constantes.CODIGO_ESPACIO -> conexion.commitText(" ", 1);
             case Constantes.CODIGO_TAB -> conexion.commitText("\t", 1);
             case Constantes.CODIGO_LIMPIAR -> {
-
                 CharSequence antes  = conexion.getTextBeforeCursor(MAX_TEXTO_LIMPIAR, 0);
                 CharSequence despues = conexion.getTextAfterCursor(MAX_TEXTO_LIMPIAR, 0);
                 conexion.deleteSurroundingText(antes == null ? 0 : antes.length(),
@@ -94,7 +91,34 @@ public class ManejadorEdicion {
             case Constantes.CODIGO_CURSOR_ABAJO -> moverCursorSeguro(android.view.KeyEvent.KEYCODE_DPAD_DOWN, false);
         }
     }
-    
+
+    private void borrarUnGrafema() {
+        CharSequence antes = conexion.getTextBeforeCursor(64, 0);
+        if (antes == null || antes.length() == 0) {
+            conexion.deleteSurroundingText(1, 0);
+            return;
+        }
+
+        String texto = antes.toString();
+        int fin = texto.length();
+        int inicio;
+
+        try {
+            BreakIterator it = BreakIterator.getCharacterInstance();
+            it.setText(texto);
+            inicio = it.preceding(fin);
+            if (inicio == BreakIterator.DONE || inicio >= fin) {
+                inicio = fin - 1;
+            }
+        } catch (Exception e) {
+            inicio = fin - 1;
+        }
+
+        int aBorrar = fin - inicio;
+        if (aBorrar < 1) aBorrar = 1;
+
+        conexion.deleteSurroundingText(aBorrar, 0);
+    }
 
     public static boolean esCodigo(int codigo) {
         return switch (codigo) {
@@ -120,7 +144,7 @@ public class ManejadorEdicion {
                 : conexion.getTextAfterCursor(1, 0);
         if (textoPared != null && textoPared.length() > 0) {
             int metaState = simulador.calcularMetaState();
-            long t = android.os.SystemClock.uptimeMillis(); // Tiempo real
+            long t = android.os.SystemClock.uptimeMillis();
             conexion.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, keyCode, 0, metaState));
             conexion.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP,   keyCode, 0, metaState));
         }
@@ -152,7 +176,7 @@ public class ManejadorEdicion {
     }
 
     private void borrarPalabraHaciaAtras() {
-        CharSequence texto = conexion.getTextBeforeCursor(500, 0); // Límite aumentado a 500
+        CharSequence texto = conexion.getTextBeforeCursor(500, 0);
         if (texto == null || texto.length() == 0) return;
         int n = 0, i = texto.length() - 1;
         while (i >= 0 && Character.isWhitespace(texto.charAt(i))) { n++; i--; }
@@ -161,7 +185,7 @@ public class ManejadorEdicion {
     }
 
     private void borrarPalabraHaciaAdelante() {
-        CharSequence texto = conexion.getTextAfterCursor(500, 0); // Límite aumentado a 500
+        CharSequence texto = conexion.getTextAfterCursor(500, 0);
         if (texto == null || texto.length() == 0) return;
         int n = 0, i = 0, len = texto.length();
         while (i < len && Character.isWhitespace(texto.charAt(i))) { n++; i++; }

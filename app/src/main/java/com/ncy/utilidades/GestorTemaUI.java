@@ -1,13 +1,17 @@
 package com.ncy.utilidades;
 
+import android.content.Context;
+import android.content.res.Configuration;
 import com.ncy.datos.RepositorioConfiguracion;
 
 public class GestorTemaUI extends GestorTemaBase<TemaVisualUI> {
 
     private final RepositorioConfiguracion repositorio;
+    private final Context contexto;
 
-    public GestorTemaUI(RepositorioConfiguracion repo) {
+    public GestorTemaUI(Context contexto, RepositorioConfiguracion repo) {
         super(repo);
+        this.contexto = contexto;
         this.repositorio = repo;
     }
 
@@ -32,12 +36,18 @@ public class GestorTemaUI extends GestorTemaBase<TemaVisualUI> {
         return "oscuro";
     }
 
-    public void alternarTema() {
-        String nuevoId = esOscuro() ? "claro" : "oscuro";
-        idTemaActivo = nuevoId;
-        temaActivo = temas.get(nuevoId);
-        
-        // Usamos el repositorio inyectado
-        guardarId(repositorio, nuevoId);
+    @Override
+    public TemaVisualUI obtenerTemaActivo() {
+        int uiMode = contexto.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        if (uiMode == Configuration.UI_MODE_NIGHT_YES) {
+            return temas.get("oscuro");
+        } else {
+            return temas.get("claro");
+        }
+    }
+
+    @Override
+    public boolean esOscuro() {
+        return obtenerTemaActivo().getNombre().equals("oscuro");
     }
 }

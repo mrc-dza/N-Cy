@@ -41,7 +41,7 @@ public class ConstructorVistaPortapapeles {
                           VistaTeclasXml.OnModoCambiadoListener listener,
                           int anchoPantalla) {
         
-        int altoRef = layout.calcularAltoReferencia(anchoPantalla);
+        int altoRef = layout.calcularAltoReferencia();
 
         layout.construirTeclado(anchoPantalla, ModoTeclado.PORTAPAPELES);
         List<List<Tecla>> filas = layout.obtenerMatriz();

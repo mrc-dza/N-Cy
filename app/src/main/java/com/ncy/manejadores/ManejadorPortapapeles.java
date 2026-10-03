@@ -36,7 +36,8 @@ public class ManejadorPortapapeles {
                  Constantes.CODIGO_PEGAR,
                  Constantes.CODIGO_SELECCIONAR_TODO,
                  Constantes.CODIGO_CORTAR,
-                 Constantes.CODIGO_PEGAR_TEXTO_PLANO -> true;
+                 Constantes.CODIGO_PEGAR_TEXTO_PLANO,
+                 Constantes.CODIGO_LIMPIAR_HISTORIAL -> true;
             default -> false;
         };
     }
@@ -49,6 +50,8 @@ public class ManejadorPortapapeles {
             case Constantes.CODIGO_SELECCIONAR_TODO -> conexion.performContextMenuAction(android.R.id.selectAll);
             case Constantes.CODIGO_CORTAR -> conexion.performContextMenuAction(android.R.id.cut);
             case Constantes.CODIGO_PEGAR_TEXTO_PLANO -> pegarTextoPlano();
+            // ACTUALIZADO: Ahora borra tanto temporales como fijados a la vez
+            case Constantes.CODIGO_LIMPIAR_HISTORIAL -> gestor.limpiarTodo(); 
         }
     }
 

@@ -1,7 +1,6 @@
 package com.ncy.interfaz.portapapeles;
 
 import android.graphics.Paint;
-import com.ncy.interfaz.ProcesadorTexto;
 import java.util.List;
 
 import android.text.Layout;
@@ -21,7 +20,6 @@ public class CalculadorLayout {
     public static final int MAX_LINEAS_TEMP = 10;
 
 
-    private final ProcesadorTexto procesador;
     private final TextPaint pinturaTexto;
     private int[] altoTemporales = new int[0];
     private int[] altoFijados = new int[0];
@@ -33,8 +31,8 @@ public class CalculadorLayout {
     public List<StaticLayout> getLayoutsTemporales() { return layoutsTemporales; }
     public List<StaticLayout> getLayoutsFijadas() { return layoutsFijadas; }
 
-    public CalculadorLayout(ProcesadorTexto procesador, TextPaint pinturaTexto, float densidad) {
-        this.procesador = procesador;
+
+    public CalculadorLayout(TextPaint pinturaTexto, float densidad) {
         this.pinturaTexto = new TextPaint(pinturaTexto);
         
         this.PADDING_H = (int) (24 * densidad);

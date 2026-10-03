@@ -13,12 +13,14 @@ public class AppServicios {
     public static void init(Context ctx) {
         if (repositorio == null) {
             repositorio = new RepositorioConfiguracion(ctx.getApplicationContext());
-            gestorTemaUI = new GestorTemaUI(repositorio);
+            gestorTemaUI = new GestorTemaUI(ctx.getApplicationContext(), repositorio);
+
             gestorTema = new GestorTema(repositorio);
         }
     }
 
     public static RepositorioConfiguracion getRepositorio() { return repositorio; }
+    
     public static GestorTemaUI getGestorTemaUI() { return gestorTemaUI; }
     public static GestorTema getGestorTema() { return gestorTema; }
 }

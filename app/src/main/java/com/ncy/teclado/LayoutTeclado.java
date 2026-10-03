@@ -32,16 +32,19 @@ public class LayoutTeclado {
     private int altoFilaBase;
     
     private boolean mostrarBarraBase = true;
+    private boolean esHorizontalCache = false;
 
     public LayoutTeclado(Context contexto, RepositorioConfiguracion repositorioConfig, EstadoTeclado estadoTeclado, GestorTema gestorTema) {
         this.contexto = contexto;
         this.repositorioConfig = repositorioConfig;
         this.estadoTeclado = estadoTeclado;
         this.gestorTema = gestorTema;
-        this.altoFilaBase = gestorTema.obtenerTemaActivo().getAlturaFilaBasePx();
+        float densidad = contexto.getResources().getDisplayMetrics().density;
+        this.altoFilaBase = Math.round(gestorTema.obtenerTemaActivo().getAlturaFilaBaseDp() * densidad);
     }
 
-    public int calcularAltoReferencia(int anchoPantalla) {
+
+    public int calcularAltoReferencia() {
         actualizarConfiguracionSiCambio();
         if (altoReferencia > 0) return altoReferencia;
 
@@ -81,17 +84,34 @@ public class LayoutTeclado {
         altoTotalTeclado = calcularAltoTotalReal(matrizActual);
     }
 
-
     private void actualizarConfiguracionSiCambio() {
-        int nuevaAltura = repositorioConfig.leerAlturaTeclado();
+        // 1. Detectar si el teléfono está en vertical u horizontal
+        int orientacion = contexto.getResources().getConfiguration().orientation;
+        boolean esHorizontalActual = (orientacion == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+
+        // 2. Leer el porcentaje correcto según la orientación
+        int nuevoPorcentaje = esHorizontalActual ? 
+                repositorioConfig.leerAlturaTecladoHorizontal() : 
+                repositorioConfig.leerAlturaTeclado();
+                
         boolean nuevaBarra = repositorioConfig.leerMostrarBarra();
 
-        if (nuevaAltura != altoFilaBase || nuevaBarra != mostrarBarraBase) {
-            altoFilaBase = nuevaAltura;
+        // 3. Calcular los píxeles reales usando los DP base
+        float densidad = contexto.getResources().getDisplayMetrics().density;
+        int basePx = Math.round(gestorTema.obtenerTemaActivo().getAlturaFilaBaseDp() * densidad);
+
+        // CORRECTO (100f con f)
+        int nuevaAlturaFila = Math.round(basePx * (nuevoPorcentaje / 100f));
+
+        // 4. Si algo cambió (altura, barra, o se giró la pantalla), reconstruimos el teclado
+        if (nuevaAlturaFila != altoFilaBase || nuevaBarra != mostrarBarraBase || esHorizontalActual != esHorizontalCache) {
+            altoFilaBase = nuevaAlturaFila;
             mostrarBarraBase = nuevaBarra;
+            esHorizontalCache = esHorizontalActual;
             invalidarCache();
         }
     }
+
 
     private List<List<Tecla>> parsearXmlParaModo(ModoTeclado modo) {
         boolean necesitaBarra = mostrarBarraBase
@@ -176,6 +196,11 @@ public class LayoutTeclado {
     }
 
     public List<List<Tecla>> obtenerMatriz() { return matrizActual; }
+    public int[] calcularRangoFilas(int filaDesde, int filaHasta) {
+        int limiteInferior = (filaDesde == -1) ? 0 : Math.max(filaDesde, 0);
+        int limiteSuperior = (filaHasta == -1) ? matrizActual.size() : Math.min(filaHasta + 1, matrizActual.size());
+        return new int[]{limiteInferior, limiteSuperior};
+    }
     public int obtenerAltoTotal() { return altoTotalTeclado; }
     public int obtenerAltoReferencia() { return altoReferencia > 0 ? altoReferencia : altoTotalTeclado; }
     public boolean isMostrarBarra() { return mostrarBarraBase; }

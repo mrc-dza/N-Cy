@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Acento: Azul para modo claro (Switch encendido) -->
+    <color name="acento_nativo">#3F51B5</color> 
+    
+    <!-- Inactivo: Gris oscuro para que se note bien sobre fondo blanco -->
+    <color name="control_inactivo_nativo">#888888</color> 
+</resources>

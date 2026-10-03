@@ -45,12 +45,15 @@ public class ServicioTeclado extends InputMethodService implements Reconstruible
             this, 
             contenedor.obtenerManejadorEntrada(), 
             contenedor.obtenerEstadoTeclado(), 
-            contenedor.obtenerManejadorPortapapeles(), 
+            contenedor.obtenerManejadorPortapapeles(),
+            contenedor.obtenerGestorEmojisRecientes(),
             this, 
-            contenedor.obtenerGestorTema()
+            contenedor.obtenerGestorTema(),
+            contenedor.obtenerRepositorioConfig()
         );
         return vistaTeclado;
     }
+    
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
@@ -108,14 +111,42 @@ public class ServicioTeclado extends InputMethodService implements Reconstruible
         if (!contenedor.obtenerRepositorioConfig().leerAutoMayusculas()) return;
         
         InputConnection conexion = getCurrentInputConnection();
-        if (conexion == null) return;
+        android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
+        
+        if (conexion == null || editorInfo == null) return;
 
-        int modoMayusculas = conexion.getCursorCapsMode(android.text.TextUtils.CAP_MODE_SENTENCES);
+        int inputType = editorInfo.inputType;
+        int clase = inputType & android.text.InputType.TYPE_MASK_CLASS;
+        int variacion = inputType & android.text.InputType.TYPE_MASK_VARIATION;
+
+        com.ncy.estado.EstadoShift estadoNuevo = com.ncy.estado.EstadoShift.APAGADO;
+
+        // Solo activamos auto-mayúsculas si es un campo de texto
+        if (clase == android.text.InputType.TYPE_CLASS_TEXT) {
+            
+            // Bloqueamos contraseñas, correos y URIs/URLs
+            if (variacion != android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD &&
+                variacion != android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD &&
+                variacion != android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD &&
+                variacion != android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
+                variacion != android.text.InputType.TYPE_TEXT_VARIATION_URI) {
+                
+                // Evaluamos según lo que pide el campo. Si no pide nada explícito, usamos ORACIONES por defecto.
+                int reqModes = inputType;
+                if ((reqModes & (android.text.TextUtils.CAP_MODE_CHARACTERS | 
+                                 android.text.TextUtils.CAP_MODE_WORDS | 
+                                 android.text.TextUtils.CAP_MODE_SENTENCES)) == 0) {
+                    reqModes |= android.text.TextUtils.CAP_MODE_SENTENCES;
+                }
+                
+                int modoMayusculas = conexion.getCursorCapsMode(reqModes);
+                if (modoMayusculas != 0) {
+                    estadoNuevo = com.ncy.estado.EstadoShift.NORMAL;
+                }
+            }
+        }
         
         com.ncy.estado.EstadoShift estadoAnterior = estado.obtenerEstadoShift();
-        com.ncy.estado.EstadoShift estadoNuevo = 
-                (modoMayusculas != 0) ? com.ncy.estado.EstadoShift.NORMAL : com.ncy.estado.EstadoShift.APAGADO;
-                
         if (estadoAnterior != estadoNuevo) {
             estado.fijarShiftAutomatico(estadoNuevo);
             if (vistaTeclado != null) {
@@ -123,6 +154,4 @@ public class ServicioTeclado extends InputMethodService implements Reconstruible
             }
         }
     }
-
-
 }

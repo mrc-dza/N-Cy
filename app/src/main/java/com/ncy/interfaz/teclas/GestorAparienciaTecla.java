@@ -86,16 +86,6 @@ public class GestorAparienciaTecla {
             return info;
         }
         
-        else if (tecla instanceof TeclaEmoji te) {
-            InfoVisual info = cacheNormal.get(te);
-            if (info == null) {
-                // Usamos ofExact para pasar el emoji completo a la pista del gesto
-                info = InfoVisual.ofExact(tema.getColorTeclaNormal(), te.obtenerEmoji(), false, te.obtenerIconoResId(), te.obtenerEmoji());
-                cacheNormal.put(te, info);
-            }
-            return info;
-        }
-        
         else if (tecla instanceof TeclaMacro tma) {
             InfoVisual info = cacheNormal.get(tma);
             if (info == null) {

@@ -57,4 +57,18 @@ public class HistorialPortapapeles {
     public List<String> obtenerFijados() {
         return new ArrayList<>(fijados);
     }
+
+    // Añadir al final de HistorialPortapapeles.java
+    public boolean limpiarTodo() {
+        if (temporales.isEmpty() && fijados.isEmpty()) return false;
+        temporales.clear();
+        fijados.clear();
+        return true;
+    }
+
+    public boolean limpiarFijados() {
+        if (fijados.isEmpty()) return false;
+        fijados.clear();
+        return true;
+    }
 }

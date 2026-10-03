@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Tema.NCy" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+    <!-- Usamos la base DayNight y quitamos la barra de acción manualmente -->
+    <style name="Tema.NCy" parent="@android:style/Theme.DeviceDefault.DayNight">
+        
+        <!-- Ocultar la barra de título/acción -->
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+
+        <!-- ================= COLORES NATIVOS ================= -->
+        <!-- Controla el color del Switch ENCENDIDO y el progreso del Slider -->
+        <item name="android:colorAccent">@color/acento_nativo</item>
+        
+        <!-- Controla el color del Switch APAGADO y la pista vacía del Slider -->
+        <item name="android:colorControlNormal">@color/control_inactivo_nativo</item>
+        <!-- =================================================== -->
+
+        <!-- Tus configuraciones anteriores -->
         <item name="android:windowBackground">#0E0E0E</item>
         <item name="android:statusBarColor">#0E0E0E</item>
         <item name="android:navigationBarColor">#0E0E0E</item>

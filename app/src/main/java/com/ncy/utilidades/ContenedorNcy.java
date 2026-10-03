@@ -4,24 +4,25 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 
+import com.ncy.AppServicios;
+import com.ncy.datos.DatosEmoji;
 import com.ncy.datos.RepositorioConfiguracion;
 import com.ncy.estado.EstadoTeclado;
 import com.ncy.interfaz.ReconstruibleTeclado;
 import com.ncy.manejadores.EscuchadorPortapapelesSistema;
+import com.ncy.manejadores.GestorEmojisRecientes;
 import com.ncy.manejadores.GestorPortapapeles;
 import com.ncy.manejadores.ManejadorEntrada;
 import com.ncy.manejadores.ManejadorPortapapeles;
 
 public class ContenedorNcy {
     
-    // Variables privadas para proteger la encapsulación
-    private RepositorioConfiguracion repositorioConfig;
-    private GestorTema gestorTema; 
     private EstadoTeclado estadoTeclado;
     private GestorPortapapeles gestorPortapapeles;
     private EscuchadorPortapapelesSistema escuchadorPortapapeles;
     private ManejadorPortapapeles manejadorPortapapeles;
     private ManejadorEntrada manejadorEntrada;
+    private GestorEmojisRecientes gestorEmojisRecientes;
 
     private final InputMethodService servicio;
     private final ReconstruibleTeclado reconstruible;
@@ -29,18 +30,26 @@ public class ContenedorNcy {
     public ContenedorNcy(InputMethodService servicio, ReconstruibleTeclado reconstruible) {
         this.servicio = servicio;
         this.reconstruible = reconstruible;
-        // Forzamos la creación del escuchador del sistema al iniciar
+        
+        AppServicios.init(servicio);
+        
+        // OPTIMIZACIÓN O1: Cargamos los emojis en RAM en segundo plano para liberar el hilo principal
+        new Thread(() -> DatosEmoji.inicializar(servicio), "ncy-emojis").start(); 
+        
         obtenerEscuchadorPortapapeles();
     }
 
+    public GestorEmojisRecientes obtenerGestorEmojisRecientes() {
+        if (gestorEmojisRecientes == null) gestorEmojisRecientes = new GestorEmojisRecientes(servicio);
+        return gestorEmojisRecientes;
+    }
+
     public RepositorioConfiguracion obtenerRepositorioConfig() {
-        if (repositorioConfig == null) repositorioConfig = new RepositorioConfiguracion(servicio);
-        return repositorioConfig;
+        return AppServicios.getRepositorio();
     }
 
     public GestorTema obtenerGestorTema() {
-        if (gestorTema == null) gestorTema = new GestorTema(obtenerRepositorioConfig());
-        return gestorTema;
+        return AppServicios.getGestorTema();
     }
 
     public EstadoTeclado obtenerEstadoTeclado() {
@@ -70,7 +79,7 @@ public class ContenedorNcy {
 
     public ManejadorEntrada obtenerManejadorEntrada() {
         if (manejadorEntrada == null) {
-            manejadorEntrada = new ManejadorEntrada(servicio, obtenerEstadoTeclado(), obtenerManejadorPortapapeles(), reconstruible);
+            manejadorEntrada = new ManejadorEntrada(servicio, obtenerEstadoTeclado(), obtenerManejadorPortapapeles(), reconstruible, obtenerRepositorioConfig());
         }
         return manejadorEntrada;
     }

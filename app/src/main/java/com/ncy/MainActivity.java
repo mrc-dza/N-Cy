@@ -18,15 +18,13 @@ public class MainActivity extends Activity {
 
     private View raizMain, lineaProgreso;
     private TextView txtTituloMain, txtSubtituloMain, tituloPaso1, circuloPaso1, circuloPaso2, 
-                     subtextoPaso1, tituloPaso2, subtextoPaso2, btnPaso1, btnPaso2, iconoBanner, textoBanner;
-    private LinearLayout cardPaso1, cardPaso2, bannerActivo;
-    private ImageView btnConfiguraciones, btnToggleTemaUI;
+                     subtextoPaso1, tituloPaso2, subtextoPaso2, btnPaso1, btnPaso2;
+    private LinearLayout cardPaso1, cardPaso2;
+    private ImageView btnConfiguraciones;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Garantizar init por si la app muere
-        AppServicios.init(this);
         setContentView(R.layout.activity_main);
         
         raizMain = findViewById(R.id.raizMain);
@@ -35,7 +33,6 @@ public class MainActivity extends Activity {
         tituloPaso1 = findViewById(R.id.tituloPaso1);
         cardPaso1 = findViewById(R.id.cardPaso1);
         cardPaso2 = findViewById(R.id.cardPaso2);
-        bannerActivo = findViewById(R.id.bannerActivo);
         circuloPaso1 = findViewById(R.id.circuloPaso1);
         circuloPaso2 = findViewById(R.id.circuloPaso2);
         subtextoPaso1 = findViewById(R.id.subtextoPaso1);
@@ -45,14 +42,6 @@ public class MainActivity extends Activity {
         btnPaso2 = findViewById(R.id.btnPaso2);
         lineaProgreso = findViewById(R.id.lineaProgreso);
         btnConfiguraciones = findViewById(R.id.btnConfiguraciones);
-        iconoBanner = findViewById(R.id.iconoBanner);
-        textoBanner = findViewById(R.id.textoBanner);
-        btnToggleTemaUI = findViewById(R.id.btnToggleTemaUI);
-
-        btnToggleTemaUI.setOnClickListener(v -> { 
-            AppServicios.getGestorTemaUI().alternarTema(); 
-            recreate(); 
-        });
         
         cardPaso1.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         cardPaso2.setOnClickListener(v -> {
@@ -65,22 +54,25 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Solo actualizar estado visual, NO instanciar dependencias de nuevo
         TemaVisualUI temaUI = AppServicios.getGestorTemaUI().obtenerTemaActivo();
 
         raizMain.setBackgroundColor(temaUI.getColorFondoGeneral());
         txtTituloMain.setTextColor(temaUI.getColorAcento());
         txtSubtituloMain.setTextColor(temaUI.getColorTextoSecundario());
         tituloPaso1.setTextColor(temaUI.getColorTextoPrincipal());
-        iconoBanner.setTextColor(temaUI.getColorAcento());
-        textoBanner.setTextColor(temaUI.getColorAcento());
         btnConfiguraciones.setColorFilter(temaUI.getColorTextoPrincipal());
         
-        btnToggleTemaUI.setImageResource(AppServicios.getGestorTemaUI().esOscuro() ? R.drawable.ic_sol : R.drawable.ic_luna);
-        btnToggleTemaUI.setColorFilter(temaUI.getColorTextoPrincipal());
-        UiHelper.aplicarFondoBanner(bannerActivo, temaUI.getColorFondoBanner(), temaUI.getColorBordeCardActivo());
-
         actualizarEstado(temaUI);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Cuando el diálogo de selección de teclado se cierra, actualiza al instante
+        if (hasFocus) {
+            TemaVisualUI temaUI = AppServicios.getGestorTemaUI().obtenerTemaActivo();
+            actualizarEstado(temaUI);
+        }
     }
 
     private void actualizarEstado(TemaVisualUI tema) {
@@ -88,26 +80,39 @@ public class MainActivity extends Activity {
         boolean sel = DetectorEstadoIme.estaSeleccionado(this);
         float rCard = 12f;
 
-        circuloPaso1.setText(hab ? "✓" : "1");
+        // ================= PASO 1 (Habilitar) =================
+        circuloPaso1.setText("1"); 
         circuloPaso1.setTextColor(tema.getColorTextoSobreAcento());
         UiHelper.aplicarFondoCirculo(circuloPaso1, tema.getColorAcento());
+        
         lineaProgreso.setBackgroundColor(hab ? tema.getColorAcento() : tema.getColorBordeCard());
+        
         subtextoPaso1.setText(getString(hab ? R.string.main_step1_desc_on : R.string.main_step1_desc_off));
         subtextoPaso1.setTextColor(hab ? tema.getColorAcento() : tema.getColorTextoSecundario());
+        
+        btnPaso1.setVisibility(hab ? View.GONE : View.VISIBLE);
         btnPaso1.setTextColor(tema.getColorTextoSobreAcento());
         UiHelper.aplicarFondoPill(btnPaso1, tema.getColorAcento(), getResources());
+        
         UiHelper.aplicarFondoCard(cardPaso1, tema.getColorFondoCard(), hab ? tema.getColorBordeCard() : tema.getColorBordeCardActivo(), rCard);
 
+        // ================= PASO 2 (Seleccionar) =================
         tituloPaso2.setTextColor(tema.getColorTextoPrincipal());
-        subtextoPaso2.setTextColor(tema.getColorTextoSecundario());
-        circuloPaso2.setText(sel ? "✓" : "2");
+        
+        // AQUÍ ESTÁ LA MEJORA: El texto cambia a verde y muestra el mensaje de éxito
+        subtextoPaso2.setText(getString(sel ? R.string.main_banner_active : R.string.main_step2_desc));
+        subtextoPaso2.setTextColor(sel ? tema.getColorAcento() : tema.getColorTextoSecundario());
+        
+        circuloPaso2.setText("2"); 
         circuloPaso2.setTextColor(hab ? tema.getColorTextoSobreAcento() : tema.getColorTextoPrincipal());
         UiHelper.aplicarFondoCirculo(circuloPaso2, hab ? tema.getColorAcento() : tema.getColorFondoCirculo());
-        btnPaso2.setText(getString(hab ? R.string.main_step2_btn_on : R.string.main_step2_btn_off));
+        
+        btnPaso2.setVisibility(sel ? View.GONE : View.VISIBLE);
+        btnPaso2.setText(getString(R.string.main_step2_btn_on)); 
         btnPaso2.setTextColor(hab ? tema.getColorTextoSobreAcento() : tema.getColorTextoPrincipal());
         UiHelper.aplicarFondoPill(btnPaso2, hab ? tema.getColorAcento() : tema.getColorFondoCard(), getResources());
-        UiHelper.aplicarFondoCard(cardPaso2, tema.getColorFondoCard(), (hab || sel) ? tema.getColorBordeCardActivo() : tema.getColorBordeCard(), rCard);
-
-        bannerActivo.setVisibility(sel ? View.VISIBLE : View.GONE);
+        
+        boolean enfocarPaso2 = hab && !sel;
+        UiHelper.aplicarFondoCard(cardPaso2, tema.getColorFondoCard(), enfocarPaso2 ? tema.getColorBordeCardActivo() : tema.getColorBordeCard(), rCard);
     }
 }

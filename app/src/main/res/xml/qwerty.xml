@@ -49,7 +49,7 @@
   <key key0="backspace" peso="1.5" />
  </row>
  <row>
-  <key key0="sym" peso="1.5" />
+  <key key0="sym" oculto7="emoji" peso="1.5"/>
   <key key0="ctrl" />
   <key key0="," />
   <key key0="space" oculto5="cursor_left" oculto6="cursor_right" oculto7="change_method_prev" peso="4" />

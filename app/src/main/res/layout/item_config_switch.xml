@@ -15,8 +15,5 @@
     <Switch
         android:id="@+id/switchConfig"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:switchMinWidth="44dp"
-        android:track="@drawable/switch_track"
-        android:thumb="@drawable/switch_thumb" />
+        android:layout_height="wrap_content"/>
 </LinearLayout>

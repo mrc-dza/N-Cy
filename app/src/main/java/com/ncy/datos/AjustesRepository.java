@@ -6,6 +6,8 @@ public interface AjustesRepository {
     
     int leerAlturaTeclado();
     void guardarAlturaTeclado(int altura);
+    int leerAlturaTecladoHorizontal();
+    void guardarAlturaTecladoHorizontal(int altura);
     
     boolean leerMostrarBarra();
     void guardarMostrarBarra(boolean mostrar);

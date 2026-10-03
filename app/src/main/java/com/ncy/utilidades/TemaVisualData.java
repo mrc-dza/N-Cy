@@ -17,7 +17,7 @@ public class TemaVisualData implements TemaVisual {
                         tamanioTextoVacio;
     private final float radioEsquinasTecla, factorOscurecimiento, anchoBordeTecla, 
                         separacionFilas, separacionColumnas;
-    private final int alturaFilaBasePx;
+    private final int alturaFilaBaseDp;
 
     private TemaVisualData(Builder b) {
         this.colorFondoGeneral = b.colorFondoGeneral;
@@ -55,7 +55,8 @@ public class TemaVisualData implements TemaVisual {
         this.anchoBordeTecla = b.anchoBordeTecla;
         this.separacionFilas = b.separacionFilas;
         this.separacionColumnas = b.separacionColumnas;
-        this.alturaFilaBasePx = b.alturaFilaBasePx;
+        this.alturaFilaBaseDp = b.alturaFilaBaseDp;
+        
     }
 
     // Getters de la interfaz
@@ -94,7 +95,10 @@ public class TemaVisualData implements TemaVisual {
     @Override public float getAnchoBordeTecla() { return anchoBordeTecla; }
     @Override public float getSeparacionFilas() { return separacionFilas; }
     @Override public float getSeparacionColumnas() { return separacionColumnas; }
-    @Override public int getAlturaFilaBasePx() { return alturaFilaBasePx; }
+    @Override public int getAlturaFilaBaseDp() { return alturaFilaBaseDp; }
+    
+    
+
 
     public static class Builder {
         // Valores por defecto (TemaOscuro)
@@ -134,7 +138,7 @@ public class TemaVisualData implements TemaVisual {
         private float anchoBordeTecla = 0f;
         private float separacionFilas = 6f;
         private float separacionColumnas = 5f;
-        private int alturaFilaBasePx = 140;
+        private int alturaFilaBaseDp = 50;
 
         // Setters encadenables
         public Builder colorFondoGeneral(int c) { this.colorFondoGeneral = c; return this; }
@@ -172,7 +176,7 @@ public class TemaVisualData implements TemaVisual {
         public Builder anchoBordeTecla(float v) { this.anchoBordeTecla = v; return this; }
         public Builder separacionFilas(float v) { this.separacionFilas = v; return this; }
         public Builder separacionColumnas(float v) { this.separacionColumnas = v; return this; }
-        public Builder alturaFilaBasePx(int v) { this.alturaFilaBasePx = v; return this; }
+        public Builder alturaFilaBaseDp(int v) { this.alturaFilaBaseDp = v; return this; }
 
         public TemaVisualData build() {
             return new TemaVisualData(this);

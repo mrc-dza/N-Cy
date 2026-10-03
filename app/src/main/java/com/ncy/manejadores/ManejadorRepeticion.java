@@ -3,11 +3,11 @@ package com.ncy.manejadores;
 import android.os.Handler;
 import android.os.Looper;
 import com.ncy.modelo.Tecla;
+import com.ncy.utilidades.Constantes;
 
 public class ManejadorRepeticion {
 
     public interface ListenerToqueLargo {
-        // CORRECCIÓN BUG 3: Ahora devuelve un boolean
         boolean onToqueLargo(Tecla tecla, int indiceGesto);
     }
 
@@ -19,10 +19,17 @@ public class ManejadorRepeticion {
     private int indiceGestoActual;
     private boolean yaEjecutoAlMenosUnaVez;
 
-    private static final int RETRASO_INICIAL    = 400;
-    private static final int INTERVALO_REPETICION = 35;
+    // === CONFIGURACIÓN DE VELOCIDAD FLUIDA ===
+    private int contadorRepeticiones;
+    
+    private static final int RETRASO_INICIAL  = 400; // Espera inicial antes de repetir (ms)
+    private static final int INTERVALO_NORMAL = 40;  // Velocidad de inicio (ms)
+    private static final int INTERVALO_RAPIDO = 10;  // Velocidad tope máxima (ms)
+    
+    // Transición suave (Curva de aceleración)
+    private static final int UMBRAL_INICIO_ACELERACION = 8;  // Empieza a acelerar tras 8 letras
+    private static final int UMBRAL_MAXIMA_VELOCIDAD   = 35; // Alcanza la velocidad tope a las 35 letras
 
-    // OPTIMIZACIÓN: Uso de referencias a métodos en lugar de clases anónimas
     private final Runnable tareaToqueLargo = this::ejecutarToqueLargo;
     private final Runnable tareaRepeticion = this::ejecutarRepeticion;
 
@@ -40,6 +47,7 @@ public class ManejadorRepeticion {
         this.teclaActual = tecla;
         this.indiceGestoActual = indiceGesto;
         this.yaEjecutoAlMenosUnaVez = false;
+        this.contadorRepeticiones = 0;
 
         temporizador.postDelayed(tareaToqueLargo, RETRASO_INICIAL);
     }
@@ -57,22 +65,33 @@ public class ManejadorRepeticion {
     private void ejecutarToqueLargo() {
         boolean consumido = false;
         if (teclaActual != null && listenerToqueLargo != null) {
-            // CORRECCIÓN BUG 3: Guardamos si el evento fue consumido
             consumido = listenerToqueLargo.onToqueLargo(teclaActual, indiceGestoActual);
         }
         
-        // CORRECCIÓN BUG 3: Solo repetimos si no fue consumido
         if (!consumido) {
-            temporizador.postDelayed(tareaRepeticion, INTERVALO_REPETICION);
+            temporizador.postDelayed(tareaRepeticion, INTERVALO_NORMAL);
         }
     }
 
     private void ejecutarRepeticion() {
         if (teclaActual != null) {
+            contadorRepeticiones++;
+            int intervaloActual = INTERVALO_NORMAL;
+
+            if (teclaActual.obtenerCodigo() == Constantes.CODIGO_BORRAR) {
+                if (contadorRepeticiones >= UMBRAL_MAXIMA_VELOCIDAD) {
+                    intervaloActual = INTERVALO_RAPIDO; // Velocidad tope
+                } else if (contadorRepeticiones > UMBRAL_INICIO_ACELERACION) {
+                    // Cálculo matemático para transición suave (Interpolación Lineal)
+                    float progreso = (float) (contadorRepeticiones - UMBRAL_INICIO_ACELERACION) / 
+                                     (UMBRAL_MAXIMA_VELOCIDAD - UMBRAL_INICIO_ACELERACION);
+                    intervaloActual = (int) (INTERVALO_NORMAL - ((INTERVALO_NORMAL - INTERVALO_RAPIDO) * progreso));
+                }
+            }
+
             manejadorEntrada.procesarToque(teclaActual, indiceGestoActual);
             yaEjecutoAlMenosUnaVez = true;
-            // Se vuelve a programar a sí mismo para crear el bucle
-            temporizador.postDelayed(tareaRepeticion, INTERVALO_REPETICION);
+            temporizador.postDelayed(tareaRepeticion, intervaloActual);
         }
     }
 }

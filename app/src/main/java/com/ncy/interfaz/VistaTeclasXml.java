@@ -89,9 +89,11 @@ public class VistaTeclasXml extends View {
         }
 
         int alto = 0;
+
         List<List<Tecla>> todas = layout.obtenerMatriz();
-        int limiteInferior = (filaDesde == -1) ? 0 : Math.max(filaDesde, 0);
-        int limiteSuperior = (filaHasta == -1) ? todas.size() : Math.min(filaHasta + 1, todas.size());
+        int[] rango = layout.calcularRangoFilas(filaDesde, filaHasta);
+        int limiteInferior = rango[0];
+        int limiteSuperior = rango[1];
 
         for (int i = limiteInferior; i < limiteSuperior; i++) {
             List<Tecla> fila = todas.get(i);
@@ -113,11 +115,12 @@ public class VistaTeclasXml extends View {
         super.onDraw(lienzo);
         int offsetY = calcularOffsetY();
         int ancho = getWidth();
-        
-        List<List<Tecla>> todas = layout.obtenerMatriz();
-        int limiteInferior = (filaDesde == -1) ? 0 : Math.max(filaDesde, 0);
-        int limiteSuperior = (filaHasta == -1) ? todas.size() : Math.min(filaHasta + 1, todas.size());
 
+        List<List<Tecla>> todas = layout.obtenerMatriz();
+        int[] rango = layout.calcularRangoFilas(filaDesde, filaHasta);
+        int limiteInferior = rango[0];
+        int limiteSuperior = rango[1];
+        
         if (limiteInferior == 0 && estado.obtenerModoActual() != ModoTeclado.PORTAPAPELES && !todas.isEmpty() && !todas.get(0).isEmpty()) {
             int altoBarra = todas.get(0).get(0).obtenerAlto();
             lienzo.drawRect(0, -offsetY, ancho, altoBarra - offsetY, pinturaFondoBarra);
@@ -134,8 +137,9 @@ public class VistaTeclasXml extends View {
             }
 
             for (Tecla tecla : fila) {
-                boolean estaPresionada = (!controladorBarra.isArrastrando() && !controladorBarra.isAnimando() && tecla == controladorToque.getTeclaPresionadaInicialmente());
-                int gestoActivo = estaPresionada ? controladorToque.getGestoEnProgreso() : 0;
+
+                boolean estaPresionada = (!controladorBarra.isArrastrando() && !controladorBarra.isAnimando() && controladorToque.isTeclaPresionada(tecla));
+                int gestoActivo = estaPresionada ? controladorToque.getGestoEnProgreso(tecla) : 0;
                 dibujante.dibujarConOffset(lienzo, tecla, estado, estaPresionada, gestoActivo, offsetY);
             }
         }

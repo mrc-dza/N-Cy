@@ -16,8 +16,8 @@ import com.ncy.utilidades.TemaVisual;
 public class DibujanteTecla {
 
     private final Paint pinturaFondo;
-    private Paint pinturaTexto;
-    private Paint pinturaEspecial;
+    private final Paint pinturaTexto;
+    private final Paint pinturaEspecial;
     private final CacheDrawables cache;
     private DibujanteGestos dibujanteGestos;
     private final ResolvedorIconoIme resolvedorIme;
@@ -40,8 +40,7 @@ public class DibujanteTecla {
     public DibujanteTecla(Context contexto, TemaVisual tema) {
         this.resolvedorIme = new ResolvedorIconoIme();
         this.cache = new CacheDrawables(contexto);
-        this.tema = tema;
-
+        
         DisplayMetrics metricas = contexto.getResources().getDisplayMetrics();
         this.densidadGrafica = metricas.density;
         this.densidadTexto = metricas.scaledDensity;
@@ -50,20 +49,25 @@ public class DibujanteTecla {
         pinturaFondo.setStyle(Paint.Style.FILL);
         pinturaBorde.setStyle(Paint.Style.STROKE);
         
-        pinturaTexto = construirPinturaTexto(tema.getColorTextoPrincipal(), tema.getTamanioTextoTecla() * densidadTexto);
-        pinturaEspecial = construirPinturaTexto(tema.getColorTextoEspecial(), tema.getTamanioTextoEspecial() * densidadTexto);
-        
-        Paint pinturaGesto = construirPinturaTexto(tema.getColorAcento(), tema.getTamanioTextoGesto() * densidadTexto);
-        Paint pinturaGestoActivo = construirPinturaTexto(tema.getColorGestoActivo(), tema.getTamanioTextoGestoActivo() * densidadTexto);
+        // Inicializamos las instancias; sus valores se cargarán en aplicarPinturas
+        pinturaTexto = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pinturaEspecial = new Paint(Paint.ANTI_ALIAS_FLAG);
     
-        this.gestorApariencia = new GestorAparienciaTecla(contexto); // INICIALIZAR
-     this.dibujanteGestos = new DibujanteGestos(pinturaGesto, pinturaGestoActivo, cache, resolvedorIme, densidadGrafica, tema, gestorApariencia); 
- }
-
-     
+        this.gestorApariencia = new GestorAparienciaTecla(contexto);
+        
+        // CORRECCIÓN: Llamamos a aplicarPinturas desde el constructor para asegurar
+        // que el borde y todas las pinturas nazcan con los valores correctos del tema.
+        aplicarPinturas(tema); 
+    }
 
     public void actualizarTema(TemaVisual nuevoTema) {
-        
+        aplicarPinturas(nuevoTema);
+        this.cache.limpiar();
+        this.gestorApariencia.limpiarCache();
+    }
+
+    // EXTRAÍDO: Método centralizado para configurar pinturas y bordes
+    private void aplicarPinturas(TemaVisual nuevoTema) {
         this.tema = nuevoTema;
         
         this.pinturaTexto.set(construirPinturaTexto(tema.getColorTextoPrincipal(), tema.getTamanioTextoTecla() * densidadTexto));
@@ -75,49 +79,41 @@ public class DibujanteTecla {
         if (this.dibujanteGestos != null) {
             this.dibujanteGestos.actualizar(pinturaGesto, pinturaGestoActivo, nuevoTema);
         } else {
-           // this.dibujanteGestos = new DibujanteGestos(pinturaGesto, pinturaGestoActivo, cache, resolvedorIme, densidadGrafica);
             this.dibujanteGestos = new DibujanteGestos(pinturaGesto, pinturaGestoActivo, cache, resolvedorIme, densidadGrafica, tema, gestorApariencia);
         }
+        
+        // CORRECCIÓN: El borde se configura correctamente al inicializar o actualizar
         pinturaBorde.setColor(tema.getColorBordeTecla());
         pinturaBorde.setStrokeWidth(tema.getAnchoBordeTecla() * densidadGrafica);
-        this.cache.limpiar();
     }
 
-   
-
     public void dibujar(Canvas lienzo, Tecla tecla, EstadoTeclado estado, boolean estaPresionada, int gestoEnProgreso) {
-     InfoVisual info = gestorApariencia.obtenerInfoVisual(tecla, estado, tema);
+        InfoVisual info = gestorApariencia.obtenerInfoVisual(tecla, estado, tema);
         Paint pintura = info.usarPinturaEspecial() ? pinturaEspecial : pinturaTexto;
 
         int colorOriginal = pintura.getColor();
         if (info.colorTextoPersonalizado() != null) {
             pintura.setColor(info.colorTextoPersonalizado());
         }
-       
 
-       int iconoResId = resolvedorIme.resolver(info.iconoResId());
-
-       int x = tecla.obtenerX(), y = tecla.obtenerY();
+        int iconoResId = resolvedorIme.resolver(info.iconoResId());
+        int x = tecla.obtenerX(), y = tecla.obtenerY();
         int w = tecla.obtenerAncho(), h = tecla.obtenerAlto();
 
         if (tecla.isEstiloTransparente()) {
             int colorEtiqueta = estaPresionada
                 ? tema.getColorEtiquetaBarraPresionada()
                 : tema.getColorEtiquetaBarra();
-            
             float tamanio = tema.getTamanioTextoEspecial() * densidadTexto;
-            actualizarPinturaEtiqueta(colorEtiqueta, tamanio); // Usamos nuestra nueva caché
-
+            actualizarPinturaEtiqueta(colorEtiqueta, tamanio);
+            
             if (iconoResId != 0) {
                 dibujarIcono(lienzo, iconoResId, x, y, w, h, colorEtiqueta, 1f);
-
             } else {
                 float cx = x + w / 2f;
-                pintura.getFontMetricsInt(metricasCache);
-                float cy = y + h / 2f - (metricasCache.descent + metricasCache.ascent) / 2f;
-                lienzo.drawText(info.texto(), cx, cy, pintura);
+                float cy = y + h / 2f + centradoVerticalEtiqueta;
+                lienzo.drawText(info.texto(), cx, cy, pinturaEtiquetaCache);
             }
-
             if (info.colorTextoPersonalizado() != null) {
                 pintura.setColor(colorOriginal);
             }
@@ -147,28 +143,22 @@ public class DibujanteTecla {
         lienzo.restore();
     }
 
-
-    public void limpiarCache() {
-        cache.limpiar();
-        gestorApariencia.limpiarCache();
-    }
     private void dibujarFondo(Canvas lienzo, int x, int y, int w, int h,
-                          int colorBase, boolean presionada, float radioEsquinas) {
-    int color = presionada ? mezclarConNegro(colorBase, tema.getFactorOscurecimiento()) : colorBase;
-    pinturaFondo.setColor(color);
+                              int colorBase, boolean presionada, float radioEsquinas) {
+        int color = presionada ? mezclarConNegro(colorBase, tema.getFactorOscurecimiento()) : colorBase;
+        pinturaFondo.setColor(color);
 
-    float separacionX = tema.getSeparacionColumnas() * densidadGrafica;
-    float separacionY = tema.getSeparacionFilas() * densidadGrafica;
-    float margenX = separacionX / 2f;
-    float margenY = separacionY / 2f;
-    float radio   = radioEsquinas * densidadGrafica;
+        float separacionX = tema.getSeparacionColumnas() * densidadGrafica;
+        float separacionY = tema.getSeparacionFilas() * densidadGrafica;
+        float margenX = separacionX / 2f;
+        float margenY = separacionY / 2f;
+        float radio   = radioEsquinas * densidadGrafica;
 
-    rectanguloReusable.set(x + margenX, y + margenY, x + w - margenX, y + h - margenY);
-    lienzo.drawRoundRect(rectanguloReusable, radio, radio, pinturaFondo);
+        rectanguloReusable.set(x + margenX, y + margenY, x + w - margenX, y + h - margenY);
+        lienzo.drawRoundRect(rectanguloReusable, radio, radio, pinturaFondo);
 
-    // Borde — solo si el tema lo pide
-    if (tema.getAnchoBordeTecla() > 0f) {
-        lienzo.drawRoundRect(rectanguloReusable, radio, radio, pinturaBorde);
+        if (tema.getAnchoBordeTecla() > 0f) {
+            lienzo.drawRoundRect(rectanguloReusable, radio, radio, pinturaBorde);
         }
     }
 
@@ -197,14 +187,12 @@ public class DibujanteTecla {
             pinturaEtiquetaCache.setTextSize(tamanio);
             pinturaEtiquetaCache.setTextAlign(Paint.Align.CENTER);
             
-            // Calculamos el centro vertical UNA SOLA VEZ cuando cambia el tema
             pinturaEtiquetaCache.getFontMetricsInt(metricasCache);
             centradoVerticalEtiqueta = -(metricasCache.descent + metricasCache.ascent) / 2f; 
             colorEtiquetaCache = color;
             tamanioEtiquetaCache = tamanio;
         }
     }
-
 
     private Paint construirPinturaTexto(int color, float tamanio) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -4,7 +4,7 @@ public enum ModoTeclado {
     LETRAS("qwerty"),
     SIMBOLOS("simbolos"),
     PORTAPAPELES("portapapeles"),
-    EMOJIS("emojis");
+    EMOJIS("");
 
     public final String archivoXml;
 

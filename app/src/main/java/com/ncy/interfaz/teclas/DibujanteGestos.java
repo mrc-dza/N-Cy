@@ -6,7 +6,6 @@ import android.graphics.drawable.Drawable;
 import com.ncy.estado.EstadoTeclado;
 import com.ncy.modelo.InfoVisual;
 import com.ncy.modelo.Tecla;
-import com.ncy.modelo.TeclaEmoji;
 import com.ncy.utilidades.TemaVisual;
 
 public class DibujanteGestos {

@@ -88,13 +88,6 @@ public class UiHelper {
         v.setBackground(crearFondo(colorFondo, 16 * density, colorBorde, bordePx));
     }
 
-    // Fiel al CSS: border-radius: 16px, background: #161616, border: 0.5px solid #2A2A2A
-    /*public static void aplicarFondoGrupo(View v) {
-        float density = v.getResources().getDisplayMetrics().density;
-        int bordePx = Math.max(1, Math.round(0.5f * density));
-        v.setBackground(crearFondo(0xFF161616, 16 * density, 0xFF2A2A2A, bordePx));
-    }
-    */
 
     // Fiel al CSS: border-radius: 10px para los iconos
     public static void aplicarFondoIcono(View v, int colorFondo) {
@@ -110,13 +103,6 @@ public class UiHelper {
         v.setTextColor(colorTexto);
     }
 
-    // Fiel al CSS: width/height 36px, border-radius 50%, bg #1A1A1A, border #2A2A2A
-    /*public static void aplicarBotonVolver(View v) {
-        float density = v.getResources().getDisplayMetrics().density;
-        int bordePx = Math.max(1, Math.round(0.5f * density));
-        v.setBackground(crearFondo(0xFF1A1A1A, 18 * density, 0xFF2A2A2A, bordePx));
-    }
-    */
 
     public static void aplicarBotonVolver(View v, int colorFondo, int colorBorde) {
         float density = v.getResources().getDisplayMetrics().density;

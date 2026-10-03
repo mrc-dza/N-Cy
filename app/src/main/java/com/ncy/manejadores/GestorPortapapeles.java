@@ -28,6 +28,7 @@ public class GestorPortapapeles {
     public void setListener(OnHistorialCambiadoListener listener) {
         this.listenerRef = new WeakReference<>(listener);
     }
+    
     private final ExecutorService ejecutorFondo = Executors.newSingleThreadExecutor();
 
     public void agregar(String texto) {
@@ -46,20 +47,26 @@ public class GestorPortapapeles {
         if (historial.limpiarTemporales()) persistirYNotificar();
     }
 
+    // Añadir dentro de GestorPortapapeles.java (debajo de limpiarTemporales)
+    public void limpiarTodo() {
+        if (historial.limpiarTodo()) persistirYNotificar();
+    }
+
+    public void limpiarFijados() {
+        if (historial.limpiarFijados()) persistirYNotificar();
+    }
+
     public List<String> obtenerTemporales() { return historial.obtenerTemporales(); }
     public List<String> obtenerFijados()    { return historial.obtenerFijados(); }
 
     private void persistirYNotificar() {
-        // 1. Obtenemos copias seguras para el hilo en segundo plano
         List<String> tempsCopia = historial.obtenerTemporales();
         List<String> fijosCopia = historial.obtenerFijados();
 
-        // 2. Usar el ejecutor reciclable en lugar de crear un Thread nuevo
         ejecutorFondo.execute(() -> {
             repositorio.guardar(tempsCopia, fijosCopia);
         });
 
-        // 3. Notificar a la Vista en el hilo principal
         OnHistorialCambiadoListener listener = listenerRef.get();
         if (listener != null) listener.onHistorialCambiado();
     }
@@ -67,18 +74,6 @@ public class GestorPortapapeles {
     public void destruir() {
         if (ejecutorFondo != null && !ejecutorFondo.isShutdown()) {
             ejecutorFondo.shutdown();
-            try {
-                // Espera máximo 2 segundos a que termine la escritura en curso
-                if (!ejecutorFondo.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS)) {
-                    ejecutorFondo.shutdownNow();
-                }
-            } catch (InterruptedException e) {
-                ejecutorFondo.shutdownNow();
-                Thread.currentThread().interrupt();
-            }
         }
     }
-
-
-
 }

@@ -26,7 +26,6 @@ public class VistaGestorPortapapeles extends View
     private final GestorPortapapeles    gestor;
     private final ManejadorPortapapeles manejadorPortapapeles;
 
-    private final ProcesadorTexto  procesador;
     private final CalculadorLayout calculador;
     private final DibujanteLista   dibujante;
     
@@ -45,7 +44,7 @@ public class VistaGestorPortapapeles extends View
         this.manejadorPortapapeles = manejadorPortapapeles;
 
         gestor.setListener(this);
-        this.procesador = new ProcesadorTexto();
+        
         
         TemaVisual temaActual = gestorTema.obtenerTemaActivo();
         android.util.DisplayMetrics metricas = contexto.getResources().getDisplayMetrics();
@@ -64,15 +63,16 @@ public class VistaGestorPortapapeles extends View
             iconoBorrar.setTint(temaActual.getColorIconoBorrar());
         }
 
-        this.calculador = new CalculadorLayout(procesador, FabricaPinturas.texto(temaActual, densidadTexto), densidadGrafica);
+        this.calculador = new CalculadorLayout( FabricaPinturas.texto(temaActual, densidadTexto), densidadGrafica);
         this.dibujante  = new DibujanteLista(
-                procesador,
                 calculador,
                 iconoPin,
                 iconoBorrar,
                 temaActual,
                 densidadGrafica,
-                densidadTexto);
+                densidadTexto,
+                contexto.getString(R.string.historial_vacio),
+                contexto.getString(R.string.historial_fijados));
 
         setBackgroundColor(temaActual.getColorFondoGeneral());
         actualizarListasDesdeGestor();

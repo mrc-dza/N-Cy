@@ -44,7 +44,7 @@ public interface TemaVisual extends TemaBase {
 
     // ── Geometría 
     float getRadioEsquinasTecla();
-    int   getAlturaFilaBasePx();
+    int   getAlturaFilaBaseDp();
     float getFactorOscurecimiento();
     int   getColorBordeTecla();      // Color.TRANSPARENT = sin borde
     float getAnchoBordeTecla();      // dp. 0f = sin borde

@@ -7,7 +7,8 @@ public class RepositorioConfiguracion implements AjustesRepository, ThemeReposit
 
     private static final String NOMBRE_PREFS         = "ncy_config";
     
-    private static final int     ALTURA_DEFECTO          = 115; 
+    private static final int     ALTURA_DEFECTO          = 100;
+    private static final int     ALTURA_HORIZONTAL_DEFECTO = 100; 
     private static final boolean MOSTRAR_BARRA_DEFECTO   = true;
     private static final boolean AUTO_MAYUSCULAS_DEFECTO = true;
     private static final String  TEMA_DEFECTO            = "oscuro";
@@ -17,7 +18,8 @@ public class RepositorioConfiguracion implements AjustesRepository, ThemeReposit
 
     private final SharedPreferences.OnSharedPreferenceChangeListener listenerInterno = 
         (sharedPrefs, clave) -> {
-            if ((ClavesPreferencia.ALTURA.equals(clave) || 
+            if ((ClavesPreferencia.ALTURA.equals(clave) ||
+                 ClavesPreferencia.ALTURA_HORIZONTAL.equals(clave) || 
                  ClavesPreferencia.MOSTRAR_BARRA.equals(clave) || 
                  ClavesPreferencia.TEMA_TECLADO.equals(clave)) && oyenteVisual != null) {
                 oyenteVisual.run();
@@ -27,6 +29,8 @@ public class RepositorioConfiguracion implements AjustesRepository, ThemeReposit
     public RepositorioConfiguracion(Context contexto) {
         this.prefs = contexto.getSharedPreferences(NOMBRE_PREFS, Context.MODE_PRIVATE);
     }
+
+    
 
     @Override
     public void setOyenteCambiosVisuales(Runnable oyente) {
@@ -49,6 +53,9 @@ public class RepositorioConfiguracion implements AjustesRepository, ThemeReposit
 
     @Override public int leerAlturaTeclado() { return prefs.getInt(ClavesPreferencia.ALTURA, ALTURA_DEFECTO); }
     @Override public void guardarAlturaTeclado(int altura) { guardar(ClavesPreferencia.ALTURA, altura); }
+
+    @Override public int leerAlturaTecladoHorizontal() { return prefs.getInt(ClavesPreferencia.ALTURA_HORIZONTAL, ALTURA_HORIZONTAL_DEFECTO); }
+    @Override public void guardarAlturaTecladoHorizontal(int altura) { guardar(ClavesPreferencia.ALTURA_HORIZONTAL, altura); }
 
     @Override public boolean leerMostrarBarra() { return prefs.getBoolean(ClavesPreferencia.MOSTRAR_BARRA, MOSTRAR_BARRA_DEFECTO); }
     @Override public void guardarMostrarBarra(boolean mostrar) { guardar(ClavesPreferencia.MOSTRAR_BARRA, mostrar); }

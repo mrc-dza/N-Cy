@@ -8,11 +8,11 @@
     <string name="main_step1_title">Habilitar en Ajustes</string>
     <string name="main_step1_desc_off">Activa N-Cy en los ajustes del sistema</string>
     <string name="main_step1_desc_on">Habilitado correctamente</string>
-    <string name="main_step1_btn_off">Abrir Ajustes →</string>
+    <string name="main_step1_btn_off">Abrir Ajustes</string>
     <string name="main_step2_title">Seleccionar N-Cy</string>
     <string name="main_step2_desc">Elige N-Cy como teclado activo</string>
     <string name="main_step2_btn_off">Pendiente</string>
-    <string name="main_step2_btn_on">Seleccionar →</string>
+    <string name="main_step2_btn_on">Seleccionar</string>
     <string name="main_banner_active">N-Cy está activo y listo</string>
 
     <!-- Settings UI -->
@@ -24,8 +24,11 @@
     <string name="settings_bar_desc">Mostrar atajos en la parte superior</string>
     <string name="settings_caps_title">Mayúsculas automáticas</string>
     <string name="settings_caps_desc">Iniciar oraciones con mayúscula</string>
-    <string name="settings_height_title">Altura del Teclado</string>
-    <string name="settings_height_desc">Ajusta el tamaño vertical de las teclas.</string>
+
+    <string name="settings_height_title">Altura vertical</string>
+    <string name="settings_height_horizontal_title">Altura horizontal</string>
+    <string name="settings_height_desc">Ajusta el tamaño de las teclas</string>
+
 
     <!-- Teclas y Gestos (KeyLabelProvider) -->
     <string name="key_copy">Copiar</string>
@@ -49,4 +52,7 @@
     <string name="ime_next">Sig.</string>
     <string name="ime_done">Listo</string>
     <string name="ime_go">Ir</string>
+
+    <string name="historial_vacio">Historial vacío</string>
+    <string name="historial_fijados">FIJADOS</string>
 </resources>

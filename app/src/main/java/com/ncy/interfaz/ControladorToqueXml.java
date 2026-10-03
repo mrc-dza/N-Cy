@@ -1,6 +1,7 @@
 package com.ncy.interfaz;
 
 import android.content.Context;
+import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 
@@ -30,14 +31,9 @@ public class ControladorToqueXml {
     private final DetectorGestos detectorGestos;
     private final DetectorToque detectorToque;
     private final ManejadorRepeticion manejadorRepeticion;
-    private final MotorSlider motorSlider;
 
-    private float xInicial;
-    private float yInicial;
-    private Tecla teclaPresionadaInicialmente;
-    private boolean gestoEjecutado;
-    private int gestoEnProgreso = 0;
-
+    // LA SOLUCIÓN MULTITOUCH: Un mapa de rastreadores para cada dedo activo
+    private final SparseArray<RastreadorPuntero> rastreadores = new SparseArray<>();
     private VelocityTracker velocityTracker;
 
     public ControladorToqueXml(Context contexto, VistaTeclasXml vista, ManejadorEntrada manejador,
@@ -53,7 +49,7 @@ public class ControladorToqueXml {
         this.filaHasta = filaHasta;
         this.gestorTema = gestorTema;
 
-        this.detectorGestos = new DetectorGestos();
+        this.detectorGestos = new DetectorGestos(contexto);
         this.detectorToque = new DetectorToque();
 
         this.manejadorRepeticion = new ManejadorRepeticion(manejador);
@@ -65,20 +61,24 @@ public class ControladorToqueXml {
             }
             return false;
         });
-
-        this.motorSlider = new MotorSlider(contexto, (tecla, indiceGesto) -> {
-            manejadorRepeticion.detener();
-            manejador.procesarToque(tecla, indiceGesto);
-        });
     }
 
-    public Tecla getTeclaPresionadaInicialmente() {
-        return teclaPresionadaInicialmente;
+    // --- NUEVOS MÉTODOS PARA PERMITIR DIBUJADO MULTITOUCH EN LA VISTA ---
+    public boolean isTeclaPresionada(Tecla tecla) {
+        for (int i = 0; i < rastreadores.size(); i++) {
+            if (rastreadores.valueAt(i).teclaPresionada == tecla) return true;
+        }
+        return false;
     }
 
-    public int getGestoEnProgreso() {
-        return gestoEnProgreso;
+    public int getGestoEnProgreso(Tecla tecla) {
+        for (int i = 0; i < rastreadores.size(); i++) {
+            RastreadorPuntero r = rastreadores.valueAt(i);
+            if (r.teclaPresionada == tecla) return r.gestoEnProgreso;
+        }
+        return 0;
     }
+    // ---------------------------------------------------------------------
 
     public void liberarRecursos() {
         if (manejadorRepeticion != null) manejadorRepeticion.detener();
@@ -86,132 +86,193 @@ public class ControladorToqueXml {
             velocityTracker.recycle();
             velocityTracker = null;
         }
-        teclaPresionadaInicialmente = null;
-        gestoEnProgreso = 0;
+        rastreadores.clear();
     }
 
     public boolean procesarToque(MotionEvent evento) {
         if (controladorBarra.isAnimando()) return true;
 
-        if (evento.getAction() == MotionEvent.ACTION_DOWN && velocityTracker != null) {
-            velocityTracker.clear();
+        int accion = evento.getActionMasked();
+        int actionIndex = evento.getActionIndex();
+        int pointerId = evento.getPointerId(actionIndex);
+
+        if (accion == MotionEvent.ACTION_DOWN) {
+            if (velocityTracker != null) {
+                velocityTracker.clear();
+            } else {
+                velocityTracker = VelocityTracker.obtain();
+            }
         }
         
-        if (velocityTracker == null) velocityTracker = VelocityTracker.obtain();
-        velocityTracker.addMovement(evento);
+        if (velocityTracker != null) {
+            velocityTracker.addMovement(evento);
+        }
 
-        float xActual = evento.getX();
-        float yActual = evento.getY() + vista.calcularOffsetY();
+        switch (accion) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                float xActual = evento.getX(actionIndex);
+                float yActual = evento.getY(actionIndex) + vista.calcularOffsetY();
+                
+                // Nace un nuevo dedo
+                RastreadorPuntero rastreador = new RastreadorPuntero(vista.getContext());
+                rastreadores.put(pointerId, rastreador);
+                rastreador.procesarActionDown(xActual, yActual);
+                return true;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                int pointerCount = evento.getPointerCount();
+                // Notificamos el movimiento a todos los dedos activos
+                for (int i = 0; i < pointerCount; i++) {
+                    int id = evento.getPointerId(i);
+                    float xActual = evento.getX(i);
+                    float yActual = evento.getY(i) + vista.calcularOffsetY();
+                    
+                    RastreadorPuntero rastreador = rastreadores.get(id);
+                    if (rastreador != null) {
+                        rastreador.procesarActionMove(xActual, yActual);
+                    }
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                float velX = 0;
+                if (velocityTracker != null) {
+                    velocityTracker.computeCurrentVelocity(1000);
+                    velX = velocityTracker.getXVelocity(pointerId); // Velocidad exclusiva de este dedo
+                }
+                
+                // El dedo se levanta y muere el rastreador
+                RastreadorPuntero rastreador = rastreadores.get(pointerId);
+                if (rastreador != null) {
+                    rastreador.procesarActionUp(velX);
+                    rastreadores.remove(pointerId); 
+                }
 
-        switch (evento.getAction()) {
-            case MotionEvent.ACTION_DOWN -> { return procesarActionDown(xActual, yActual); }
-            case MotionEvent.ACTION_MOVE -> { return procesarActionMove(xActual, yActual); }
-            case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                velocityTracker.computeCurrentVelocity(1000);
-                float velX = velocityTracker.getXVelocity();
-                boolean res = procesarActionUp(velX);
-                velocityTracker.recycle();
-                velocityTracker = null;
-                return res;
+                if (accion == MotionEvent.ACTION_UP || accion == MotionEvent.ACTION_CANCEL) {
+                    if (velocityTracker != null) {
+                        velocityTracker.recycle();
+                        velocityTracker = null;
+                    }
+                }
+                return true;
             }
         }
         return false;
     }
 
-    private boolean procesarActionDown(float xActual, float yActual) {
-        xInicial = xActual;
-        yInicial = yActual;
-        gestoEnProgreso = 0;
-        gestoEjecutado = false;
-        motorSlider.reiniciar(xActual, yActual);
+    // =========================================================================
+    // CLASE INTERNA: ESTADO INDIVIDUAL POR CADA DEDO
+    // =========================================================================
+    private class RastreadorPuntero {
+        private float xInicial;
+        private float yInicial;
+        private Tecla teclaPresionada;
+        private boolean gestoEjecutado;
+        private int gestoEnProgreso = 0;
+        private final MotorSlider motorSlider; // Un motor independiente por dedo
 
-        List<List<Tecla>> todas = layout.obtenerMatriz();
-        int limiteInferior = (filaDesde == -1) ? 0 : Math.max(filaDesde, 0);
-        int limiteSuperior = (filaHasta == -1) ? todas.size() : Math.min(filaHasta + 1, todas.size());
-        
-        List<List<Tecla>> filasRango = todas.subList(limiteInferior, limiteSuperior);
-        teclaPresionadaInicialmente = detectorToque.encontrar(xActual, yActual, filasRango);
-
-        if (teclaPresionadaInicialmente != null) {
-            manejadorRepeticion.iniciar(teclaPresionadaInicialmente, 0);
-            vista.invalidate();
+        public RastreadorPuntero(Context contexto) {
+            this.motorSlider = new MotorSlider(contexto, (tecla, indiceGesto) -> {
+                manejadorRepeticion.detener();
+                manejador.procesarToque(tecla, indiceGesto);
+            });
         }
-        return true;
-    }
 
-    private boolean procesarActionMove(float xActual, float yActual) {
-        if (teclaPresionadaInicialmente == null) return true;
+        public void procesarActionDown(float xActual, float yActual) {
+            xInicial = xActual;
+            yInicial = yActual;
+            gestoEnProgreso = 0;
+            gestoEjecutado = false;
+            motorSlider.reiniciar(xActual, yActual);
 
-        if (!gestoEjecutado && !controladorBarra.isArrastrando()) {
-            float dx = xActual - xInicial;
-            float dy = yActual - yInicial;
+            List<List<Tecla>> todas = layout.obtenerMatriz();
+            int[] rango = layout.calcularRangoFilas(filaDesde, filaHasta);
+            List<List<Tecla>> filasRango = todas.subList(rango[0], rango[1]);
 
-            if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
-                if (estado.obtenerModoActual() != ModoTeclado.PORTAPAPELES && teclaPresionadaInicialmente.obtenerY() == 0) {
-                    manejadorRepeticion.detener();
-                    // Usamos el gestor inyectado
-                    int altoFila = gestorTema.obtenerTemaActivo().getAlturaFilaBasePx();
-                    if (!layout.obtenerMatriz().isEmpty() && !layout.obtenerMatriz().get(0).isEmpty()) {
-                        altoFila = layout.obtenerMatriz().get(0).get(0).obtenerAlto();
+            teclaPresionada = detectorToque.encontrar(xActual, yActual, filasRango);
+
+            if (teclaPresionada != null) {
+                manejadorRepeticion.iniciar(teclaPresionada, 0);
+                vista.invalidate();
+            }
+        }
+
+        public void procesarActionMove(float xActual, float yActual) {
+            if (teclaPresionada == null) return;
+
+            if (!gestoEjecutado && !controladorBarra.isArrastrando()) {
+                float dx = xActual - xInicial;
+                float dy = yActual - yInicial;
+
+                if (Math.abs(dx) > detectorGestos.getUmbralMinimoPx() && Math.abs(dx) > Math.abs(dy)) {
+                    if (estado.obtenerModoActual() != ModoTeclado.PORTAPAPELES && teclaPresionada.obtenerY() == 0) {
+                        manejadorRepeticion.detener();
+                        
+                        float densidad = vista.getContext().getResources().getDisplayMetrics().density;
+                        int altoFila = Math.round(gestorTema.obtenerTemaActivo().getAlturaFilaBaseDp() * densidad);
+                        
+                        if (!layout.obtenerMatriz().isEmpty() && !layout.obtenerMatriz().get(0).isEmpty()) {
+                            altoFila = layout.obtenerMatriz().get(0).get(0).obtenerAlto();
+                        }
+                        controladorBarra.iniciarArrastre(vista.getWidth(), altoFila);
+                        return;
                     }
-                    controladorBarra.iniciarArrastre(vista.getWidth(), altoFila);
-                    return true;
+                }
+            }
+
+            if (controladorBarra.isArrastrando()) {
+                controladorBarra.actualizarArrastre(xActual - xInicial);
+                return;
+            }
+
+            if (motorSlider.evaluar(xActual, yActual, teclaPresionada)) {
+                gestoEjecutado = true;
+                vista.invalidate();
+                return;
+            }
+
+            if (!motorSlider.isActivo() && !gestoEjecutado) {
+                if (detectorGestos.superoUmbral(xInicial, yInicial, xActual, yActual)) {
+                    int tipoGesto = detectorGestos.evaluarGesto(xInicial, yInicial, xActual, yActual);
+                    if (tipoGesto != gestoEnProgreso) {
+                        gestoEnProgreso = tipoGesto;
+                        vista.invalidate();
+                    }
+
+                    if (tipoGesto != 0 && detectorGestos.superoUmbralConfirmacion(xInicial, yInicial, xActual, yActual)) {
+                        ModoTeclado modoAntes = estado.obtenerModoActual();
+                        manejadorRepeticion.detener();
+                        manejador.procesarToque(teclaPresionada, tipoGesto);
+                        gestoEjecutado = true;
+                        gestoEnProgreso = 0;
+
+                        if (estado.obtenerModoActual() != modoAntes) vista.notificarCambioModo();
+                        else vista.invalidate();
+                    }
                 }
             }
         }
 
-        if (controladorBarra.isArrastrando()) {
-            controladorBarra.actualizarArrastre(xActual - xInicial);
-            return true;
-        }
-
-        if (motorSlider.evaluar(xActual, yActual, teclaPresionadaInicialmente)) {
-            gestoEjecutado = true;
-            vista.invalidate();
-            return true;
-        }
-
-        if (!motorSlider.isActivo() && !gestoEjecutado) {
-            if (detectorGestos.superoUmbral(xInicial, yInicial, xActual, yActual)) {
-                int tipoGesto = detectorGestos.evaluarGesto(xInicial, yInicial, xActual, yActual);
-                if (tipoGesto != gestoEnProgreso) {
-                    gestoEnProgreso = tipoGesto;
-                    vista.invalidate();
-                }
-
-                if (tipoGesto != 0 && detectorGestos.superoUmbralConfirmacion(xInicial, yInicial, xActual, yActual)) {
-                    ModoTeclado modoAntes = estado.obtenerModoActual();
-                    manejadorRepeticion.detener();
-                    manejador.procesarToque(teclaPresionadaInicialmente, tipoGesto);
-                    gestoEjecutado = true;
-                    gestoEnProgreso = 0;
-
-                    if (estado.obtenerModoActual() != modoAntes) vista.notificarCambioModo();
-                    else vista.invalidate();
-                }
+        public void procesarActionUp(float velocidadX) {
+            if (controladorBarra.isArrastrando()) {
+                controladorBarra.soltarArrastre(vista.getWidth(), velocidadX);
+                return;
             }
+
+            ModoTeclado modoAntes = estado.obtenerModoActual();
+            if (teclaPresionada != null && !gestoEjecutado && !manejadorRepeticion.isYaEjecutoAlMenosUnaVez()) {
+                manejador.procesarToque(teclaPresionada, 0);
+            }
+
+            manejadorRepeticion.detener();
+            teclaPresionada = null;
+            gestoEnProgreso = 0;
+
+            if (estado.obtenerModoActual() != modoAntes) vista.notificarCambioModo();
+            else vista.invalidate();
         }
-        return true;
-    }
-
-    private boolean procesarActionUp(float velocidadX) {
-        if (controladorBarra.isArrastrando()) {
-            controladorBarra.soltarArrastre(vista.getWidth(), velocidadX);
-            return true;
-        }
-
-        ModoTeclado modoAntes = estado.obtenerModoActual();
-        if (teclaPresionadaInicialmente != null && !gestoEjecutado && !manejadorRepeticion.isYaEjecutoAlMenosUnaVez()) {
-            manejador.procesarToque(teclaPresionadaInicialmente, 0);
-        }
-
-        manejadorRepeticion.detener();
-        teclaPresionadaInicialmente = null;
-        gestoEnProgreso = 0;
-
-        if (estado.obtenerModoActual() != modoAntes) vista.notificarCambioModo();
-        else vista.invalidate();
-
-        return true;
     }
 }
