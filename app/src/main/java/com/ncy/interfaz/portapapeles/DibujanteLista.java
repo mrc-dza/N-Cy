@@ -53,16 +53,14 @@ public class DibujanteLista {
         this.pinturaFondoFijadoPresionado = FabricaPinturas.fondoFijadoPresionado(tema);
     }
 
-    public Paint obtenerPinturaTexto() { 
-        return pinturaTexto;
-    }
-    
+  
     public void dibujarTodo(Canvas canvas, int ancho,
                              List<String> temps, List<String> fijos,
                              int itemPresionado, boolean presionandoFijado) {
 
         if (temps.isEmpty() && fijos.isEmpty()) {
-            canvas.drawText(textoVacio, ancho / 2f, 70f, pinturaVacio);
+            float yVacio = 70f * densidadGrafica;
+            canvas.drawText(textoVacio, ancho / 2f, yVacio, pinturaVacio);
             return;
         }
         
@@ -140,8 +138,7 @@ public class DibujanteLista {
 
     private void dibujarEncabezadoFijados(Canvas canvas, int ancho, float posY) {
         dibujarLinea(canvas, ancho, posY);
-        float textY = posY + calculador.ALTO_SECCION / 2f
-                - (pinturaSeccion.descent() + pinturaSeccion.ascent()) / 2f;
+        float textY = com.ncy.utilidades.TextoUtil.calcularCentroY(pinturaSeccion, posY, calculador.ALTO_SECCION);
         canvas.drawText(textoFijados, calculador.PADDING_H, textY, pinturaSeccion); 
     }
 

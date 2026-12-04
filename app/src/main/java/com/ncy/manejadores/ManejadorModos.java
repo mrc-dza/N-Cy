@@ -27,21 +27,9 @@ public class ManejadorModos {
             case Constantes.CODIGO_IR_A_EMOJIS       -> estado.establecerModo(ModoTeclado.EMOJIS);
             case Constantes.CODIGO_CAMBIAR_TECLADO   -> cambiarAlAnteriorIme();
             case Constantes.CODIGO_ELEGIR_TECLADO    -> mostrarSelectorIme();
+            case Constantes.CODIGO_IR_A_NUMEROS    -> estado.establecerModo(ModoTeclado.NUMEROS);
         }
     }
-
-    public static boolean esCodigo(int codigo) {
-        return switch (codigo) {
-            case Constantes.CODIGO_IR_A_SIMBOLOS,
-                 Constantes.CODIGO_IR_A_LETRAS,
-                 Constantes.CODIGO_IR_A_PORTAPAPELES,
-                 Constantes.CODIGO_IR_A_EMOJIS,
-                 Constantes.CODIGO_CAMBIAR_TECLADO,
-                 Constantes.CODIGO_ELEGIR_TECLADO -> true;
-            default -> false;
-        };
-    }
-
     private void cambiarAlAnteriorIme() {
         boolean ok = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

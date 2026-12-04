@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <teclado>
  <row altura="0.8">
-  <key key0="1" key2="|"/>
+  <key key0="1" key2="°"/>
   <key key0="2" />
   <key key0="3" />
   <key key0="4" key2="^" />
@@ -13,16 +13,16 @@
   <key key0="0" />
  </row>
  <row>
-  <key key0="=" />
-  <key key0="+" />
+  <key key0="=" key2="≠" key4="≈" />
+  <key key0="+" key2="±" />
   <key key0="-" />
   <key key0="*" />
   <key key0="/" />
   <key key0="%" />
   <key key0="&amp;" />
   <key key0="|" />
-  <key key0="&lt;" />
-  <key key0=">" />
+  <key key0="&lt;" key2="≤" key4="«" />
+  <key key0=">" key2="≥" key4="»" />
  </row>
  <row>
   <key key0="[" key2="" />
@@ -41,11 +41,11 @@
   <key key0="!" key2="¡" />
   <key key0="\?" key2="¿" />
   <key key0="\\" />
-  <key key0="_" />
+  <key key0="_" key2="•" />
   <key key0="\@" />
-  <key key0="$" key2="±" />
+  <key key0="$" key2="€" key4="£" />
   <key key0=":" key2="~" />
-  <key key0="backspace" peso="1.5" />
+  <key key0="backspace" oculto5="backspace_word" oculto6="delete_word" peso="1.5" />
  </row>
  <row>
   <key key0="abc" peso="1.5" />

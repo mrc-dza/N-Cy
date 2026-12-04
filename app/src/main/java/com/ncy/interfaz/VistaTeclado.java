@@ -24,7 +24,6 @@ public class VistaTeclado extends LinearLayout {
     private final VistaTeclasXml        vistaTeclasXml;
     private final LinearLayout          contenedorPortapapeles;
     private final LinearLayout          contenedorEmojis;
-    private final ReconstruibleTeclado  callbackReconstruccion;
     private final GestorTema            gestorTema;
     private final GestorEmojisRecientes gestorEmojis;
     
@@ -37,14 +36,14 @@ public class VistaTeclado extends LinearLayout {
     public VistaTeclado(Context contexto, ManejadorEntrada manejador,
                         EstadoTeclado estado, ManejadorPortapapeles manejadorPortapapeles,
                         GestorEmojisRecientes gestorEmojis,
-                        ReconstruibleTeclado callbackReconstruccion, GestorTema gestorTema, 
+                        GestorTema gestorTema, 
                         RepositorioConfiguracion repoCfg) {
         super(contexto);
         this.manejador             = manejador;
         this.estado                = estado;
         this.manejadorPortapapeles = manejadorPortapapeles;
         this.gestorEmojis          = gestorEmojis;
-        this.callbackReconstruccion = callbackReconstruccion;
+        
         this.gestorTema            = gestorTema;
 
         setOrientation(LinearLayout.VERTICAL);
@@ -53,7 +52,9 @@ public class VistaTeclado extends LinearLayout {
         this.layout         = new LayoutTeclado(contexto, repoCfg, estado, gestorTema);
         this.vistaTeclasXml = new VistaTeclasXml(contexto, manejador, estado, layout, gestorTema);
 
-        this.vistaTeclasXml.setListenerModo(this::reconstruirYRedibujar);
+        estado.setOnEstadoCambiadoListener(this::solicitarReconstruccion);
+
+
 
         this.contenedorPortapapeles = new LinearLayout(contexto);
         this.contenedorPortapapeles.setOrientation(LinearLayout.VERTICAL);
@@ -95,6 +96,7 @@ public class VistaTeclado extends LinearLayout {
         reconstruirYRedibujar();
     }
 
+
     public void reconstruirYRedibujar() {
         ModoTeclado modo = estado.obtenerModoActual();
         modoActualMostrado = modo;
@@ -112,20 +114,18 @@ public class VistaTeclado extends LinearLayout {
         anchoAnterior = anchoPantalla;
         altoAnterior = altoRefActual;
 
-        if (modo == ModoTeclado.PORTAPAPELES) {
-            vistaTeclasXml.setVisibility(GONE);
-            contenedorEmojis.setVisibility(GONE);
-            contenedorPortapapeles.setVisibility(VISIBLE);
+        boolean esPortapapeles = (modo == ModoTeclado.PORTAPAPELES);
+        boolean esEmojis = (modo == ModoTeclado.EMOJIS);
 
-            if (contenedorPortapapeles.getChildCount() == 0) {
-                new ConstructorVistaPortapapeles(getContext(), manejador, estado, manejadorPortapapeles, layout, gestorTema)
-                        .ensamblar(contenedorPortapapeles, this::solicitarReconstruccion, anchoPantalla);
-            }
-        } else if (modo == ModoTeclado.EMOJIS) {
-            vistaTeclasXml.setVisibility(GONE);
-            contenedorPortapapeles.setVisibility(GONE);
-            contenedorEmojis.setVisibility(VISIBLE);
+        // Activamos un único contenedor y apagamos el resto
+        contenedorPortapapeles.setVisibility(esPortapapeles ? VISIBLE : GONE);
+        contenedorEmojis.setVisibility(esEmojis ? VISIBLE : GONE);
+        vistaTeclasXml.setVisibility((!esPortapapeles && !esEmojis) ? VISIBLE : GONE);
 
+        if (esPortapapeles && contenedorPortapapeles.getChildCount() == 0) {
+            new ConstructorVistaPortapapeles(getContext(), manejador, estado, manejadorPortapapeles, layout, gestorTema)
+                    .ensamblar(contenedorPortapapeles, anchoPantalla);
+        } else if (esEmojis) {
             if (contenedorEmojis.getChildCount() == 0) {
                 VistaGestorEmojis vistaEmojis = new VistaGestorEmojis(getContext(), manejador, gestorEmojis, gestorTema, this::reconstruirYRedibujar);
                 contenedorEmojis.addView(vistaEmojis, new LayoutParams(LayoutParams.MATCH_PARENT, altoRefActual));
@@ -136,10 +136,6 @@ public class VistaTeclado extends LinearLayout {
                     ((VistaGestorEmojis) panel).alMostrar();
                 }
             }
-        } else {
-            contenedorPortapapeles.setVisibility(GONE);
-            contenedorEmojis.setVisibility(GONE);
-            vistaTeclasXml.setVisibility(VISIBLE);
         }
 
         vistaTeclasXml.requestLayout();
@@ -151,6 +147,8 @@ public class VistaTeclado extends LinearLayout {
         contenedorPortapapeles.invalidate();
         contenedorEmojis.invalidate();
     }
+
+
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -165,4 +163,21 @@ public class VistaTeclado extends LinearLayout {
         contenedorPortapapeles.invalidate();
         contenedorEmojis.invalidate();
     }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        if (w > 0 && oldW > 0 && w != oldW) solicitarReconstruccion();
+    }
+
+    public void alOcultar() {
+        if (contenedorEmojis.getChildCount() > 0) {
+            View panel = contenedorEmojis.getChildAt(0);
+            if (panel instanceof com.ncy.interfaz.emojis.VistaGestorEmojis emojis) {
+                emojis.limpiarRecursos(); // <-- Corregido aquí
+            }
+        }
+    }
+
+   
 }

@@ -4,11 +4,13 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 
+import android.view.inputmethod.InputConnection;
+import java.util.function.Supplier;
+
 import com.ncy.AppServicios;
 import com.ncy.datos.DatosEmoji;
 import com.ncy.datos.RepositorioConfiguracion;
 import com.ncy.estado.EstadoTeclado;
-import com.ncy.interfaz.ReconstruibleTeclado;
 import com.ncy.manejadores.EscuchadorPortapapelesSistema;
 import com.ncy.manejadores.GestorEmojisRecientes;
 import com.ncy.manejadores.GestorPortapapeles;
@@ -23,21 +25,19 @@ public class ContenedorNcy {
     private ManejadorPortapapeles manejadorPortapapeles;
     private ManejadorEntrada manejadorEntrada;
     private GestorEmojisRecientes gestorEmojisRecientes;
+    private final Supplier<InputConnection> proveedorConexion;
 
     private final InputMethodService servicio;
-    private final ReconstruibleTeclado reconstruible;
 
-    public ContenedorNcy(InputMethodService servicio, ReconstruibleTeclado reconstruible) {
+
+    public ContenedorNcy(InputMethodService servicio) {
         this.servicio = servicio;
-        this.reconstruible = reconstruible;
-        
+        this.proveedorConexion = () -> servicio.getCurrentInputConnection();
         AppServicios.init(servicio);
-        
-        // OPTIMIZACIÓN O1: Cargamos los emojis en RAM en segundo plano para liberar el hilo principal
         new Thread(() -> DatosEmoji.inicializar(servicio), "ncy-emojis").start(); 
-        
         obtenerEscuchadorPortapapeles();
     }
+
 
     public GestorEmojisRecientes obtenerGestorEmojisRecientes() {
         if (gestorEmojisRecientes == null) gestorEmojisRecientes = new GestorEmojisRecientes(servicio);
@@ -72,14 +72,14 @@ public class ContenedorNcy {
     public ManejadorPortapapeles obtenerManejadorPortapapeles() {
         if (manejadorPortapapeles == null) {
             ClipboardManager clipboard = (ClipboardManager) servicio.getSystemService(Context.CLIPBOARD_SERVICE);
-            manejadorPortapapeles = new ManejadorPortapapeles(servicio, obtenerGestorPortapapeles(), clipboard);
+            manejadorPortapapeles = new ManejadorPortapapeles(servicio, obtenerGestorPortapapeles(), clipboard, proveedorConexion);
         }
         return manejadorPortapapeles;
     }
 
     public ManejadorEntrada obtenerManejadorEntrada() {
         if (manejadorEntrada == null) {
-            manejadorEntrada = new ManejadorEntrada(servicio, obtenerEstadoTeclado(), obtenerManejadorPortapapeles(), reconstruible, obtenerRepositorioConfig());
+            manejadorEntrada = new ManejadorEntrada(servicio, obtenerEstadoTeclado(), obtenerManejadorPortapapeles(),  obtenerRepositorioConfig(), proveedorConexion);
         }
         return manejadorEntrada;
     }

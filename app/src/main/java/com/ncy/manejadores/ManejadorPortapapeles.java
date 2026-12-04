@@ -1,5 +1,7 @@
 package com.ncy.manejadores;
 
+import com.ncy.R;
+import java.util.function.Supplier;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -12,76 +14,80 @@ public class ManejadorPortapapeles {
     private final ClipboardManager  clipboardManager;
     private final Context           contexto;
     private final GestorPortapapeles gestor;
-    private InputConnection         conexion;
+    private final Supplier<InputConnection> proveedorConexion;
 
     public ManejadorPortapapeles(Context contexto,
                                   GestorPortapapeles gestor,
-                                  ClipboardManager clipboardManager) {
+                                  ClipboardManager clipboardManager,
+                                  Supplier<InputConnection> proveedorConexion) {
         this.contexto         = contexto;
         this.gestor           = gestor;
         this.clipboardManager = clipboardManager;
-    }
-
-    public void establecerConexion(InputConnection conexion) {
-        this.conexion = conexion;
+        this.proveedorConexion = proveedorConexion;
     }
 
     public GestorPortapapeles obtenerGestor() { 
         return gestor;
     }
 
-    public static boolean esCodigo(int codigo) {
-        return switch (codigo) {
-            case Constantes.CODIGO_COPIAR,
-                 Constantes.CODIGO_PEGAR,
-                 Constantes.CODIGO_SELECCIONAR_TODO,
-                 Constantes.CODIGO_CORTAR,
-                 Constantes.CODIGO_PEGAR_TEXTO_PLANO,
-                 Constantes.CODIGO_LIMPIAR_HISTORIAL -> true;
-            default -> false;
-        };
-    }
-
     public void procesarAccion(int codigo) {
+        // P-04: Extraer la limpieza de historial antes del chequeo de conexión
+        if (codigo == Constantes.CODIGO_LIMPIAR_HISTORIAL) {
+            // Vaciar solo los temporales por defecto para proteger los elementos fijados
+            gestor.limpiarTemporales(); 
+            return;
+        }
+        InputConnection conexion = proveedorConexion.get();
         if (conexion == null) return;
+        
         switch (codigo) {
             case Constantes.CODIGO_COPIAR -> copiar();
             case Constantes.CODIGO_PEGAR -> pegar();
             case Constantes.CODIGO_SELECCIONAR_TODO -> conexion.performContextMenuAction(android.R.id.selectAll);
             case Constantes.CODIGO_CORTAR -> conexion.performContextMenuAction(android.R.id.cut);
             case Constantes.CODIGO_PEGAR_TEXTO_PLANO -> pegarTextoPlano();
-            // ACTUALIZADO: Ahora borra tanto temporales como fijados a la vez
-            case Constantes.CODIGO_LIMPIAR_HISTORIAL -> gestor.limpiarTodo(); 
         }
     }
 
     public void pegarTexto(String texto) {
+        InputConnection conexion = proveedorConexion.get();
         if (conexion == null || texto == null) return;
         conexion.commitText(texto, 1);
     }
 
     private void copiar() {
+        InputConnection conexion = proveedorConexion.get();
         if (conexion == null) return;
         CharSequence sel = conexion.getSelectedText(0);
         if (sel != null && sel.length() > 0) {
-            clipboardManager.setPrimaryClip(ClipData.newPlainText("Copiado N-Cy", sel));
+            clipboardManager.setPrimaryClip(ClipData.newPlainText(contexto.getString(R.string.etiqueta_copiado), sel));
         }
     }
 
+
     private void pegar() {
-        if (conexion == null || !clipboardManager.hasPrimaryClip()) return;
-        ClipData clip = clipboardManager.getPrimaryClip();
-        if (clip != null && clip.getItemCount() > 0) {
-            CharSequence texto = clip.getItemAt(0).coerceToText(contexto);
-            if (texto != null) conexion.commitText(texto, 1);
+        InputConnection conexion = proveedorConexion.get();
+        if (conexion == null) return;
+
+        String texto = com.ncy.utilidades.LectorPortapapeles.obtenerTextoParaPegar(contexto, clipboardManager);
+        if (texto != null) {
+            conexion.commitText(texto, 1);
+        } else {
+            conexion.performContextMenuAction(android.R.id.paste);
         }
     }
 
     private void pegarTextoPlano() {
+        InputConnection conexion = proveedorConexion.get();
+        if (conexion == null) return;
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            conexion.performContextMenuAction(android.R.id.pasteAsPlainText);
+            if (!conexion.performContextMenuAction(android.R.id.pasteAsPlainText)) {
+                pegar();
+            }
         } else {
             pegar();
         }
     }
+
 }

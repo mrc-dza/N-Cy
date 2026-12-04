@@ -15,6 +15,7 @@ public abstract class Tecla {
     private boolean[] gestosOcultos = new boolean[9];
 
     private boolean estiloTransparente = false;
+    private boolean repetible = false;
 
     public Tecla(int codigo) {
         this.codigo    = codigo;
@@ -36,6 +37,9 @@ public abstract class Tecla {
         this.alto  = alto;
     }
 
+    public boolean isRepetible() { return repetible; }
+    public void setRepetible(boolean repetible) { this.repetible = repetible; }
+
     public float obtenerPeso()              { return peso; }
     public float obtenerMultiplicadorAlto() { return multiplicadorAlto; }
 
@@ -45,23 +49,27 @@ public abstract class Tecla {
     public int obtenerIconoResId()       { return iconoResId; }
     public void setIconoResId(int resId) { this.iconoResId = resId; }
 
-    public void establecerGesto(int indice, Tecla teclaGesto) {
-        establecerGesto(indice, teclaGesto, false);
+
+    public void establecerGesto(DireccionGesto direccion, Tecla teclaGesto) {
+        establecerGesto(direccion, teclaGesto, false);
     }
 
-    public void establecerGesto(int indice, Tecla teclaGesto, boolean oculto) {
+    public void establecerGesto(DireccionGesto direccion, Tecla teclaGesto, boolean oculto) {
+        int indice = direccion.getValor();
         if (indice >= 1 && indice <= 8) {
-            this.gestos[indice]       = teclaGesto;
+            this.gestos[indice] = teclaGesto;
             this.gestosOcultos[indice] = oculto;
         }
     }
 
-    public boolean isGestoOculto(int indice) {
+    public boolean isGestoOculto(DireccionGesto direccion) {
+        int indice = direccion.getValor();
         if (indice >= 1 && indice <= 8) return gestosOcultos[indice];
         return false;
     }
 
-    public Tecla obtenerGesto(int indice) {
+    public Tecla obtenerGesto(DireccionGesto direccion) {
+        int indice = direccion.getValor();
         if (indice < 0 || indice > 8 || gestos[indice] == null) return gestos[0];
         return gestos[indice];
     }

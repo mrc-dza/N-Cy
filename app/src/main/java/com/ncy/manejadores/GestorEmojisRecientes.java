@@ -2,54 +2,45 @@ package com.ncy.manejadores;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
-import java.util.ArrayList;
+import com.ncy.datos.ClavesPreferencia;
+import com.ncy.utilidades.ListaMRU;
+import java.util.Arrays;
 import java.util.List;
 
 public class GestorEmojisRecientes {
     
-    private static final String PREFS_NAME = "ncy_emojis_recientes";
-    private static final String KEY_EMOJIS = "historial";
-    private static final int MAX_RECIENTES = 45; // 5 filas aprox en la cuadrícula
+    private static final int MAX_RECIENTES = 45;
 
     private final SharedPreferences prefs;
-    private final List<String> recientes;
+    private final ListaMRU<String> recientes;
 
     public GestorEmojisRecientes(Context context) {
-        prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        recientes = new ArrayList<>();
+        // Usamos la constante centralizada
+        prefs = context.getSharedPreferences(ClavesPreferencia.PREFS_EMOJIS, Context.MODE_PRIVATE);
+        recientes = new ListaMRU<>(MAX_RECIENTES);
         cargarRecientes();
     }
 
     private void cargarRecientes() {
-        String guardados = prefs.getString(KEY_EMOJIS, "");
+        // Usamos la constante centralizada
+        String guardados = prefs.getString(ClavesPreferencia.KEY_HISTORIAL_EMOJIS, "");
         if (!guardados.isEmpty()) {
-            for (String e : guardados.split(",")) {
-                if (!e.isEmpty()) recientes.add(e);
-            }
+            recientes.cargar(Arrays.asList(guardados.split(",")));
         }
     }
 
     public List<String> obtenerRecientes() {
-        return new ArrayList<>(recientes);
+        return recientes.obtenerTodos();
     }
 
     public void agregar(String emoji) {
-        // Evita escrituras innecesarias en disco si el emoji ya es el más reciente
-        if (!recientes.isEmpty() && recientes.get(0).equals(emoji)) return;
-
-        // Remover si ya existe para ponerlo al principio de la lista
-        recientes.remove(emoji);
-        recientes.add(0, emoji);
-
-        // Controlar el tamaño máximo
-        if (recientes.size() > MAX_RECIENTES) {
-            recientes.remove(recientes.size() - 1);
+        if (recientes.agregar(emoji)) {
+            guardarRecientes();
         }
-        guardarRecientes();
     }
 
     private void guardarRecientes() {
-        prefs.edit().putString(KEY_EMOJIS, String.join(",", recientes)).apply();
+        // Usamos la constante centralizada
+        prefs.edit().putString(ClavesPreferencia.KEY_HISTORIAL_EMOJIS, String.join(",", recientes.obtenerTodos())).apply();
     }
 }

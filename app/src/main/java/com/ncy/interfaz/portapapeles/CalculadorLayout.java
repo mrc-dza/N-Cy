@@ -1,12 +1,12 @@
 package com.ncy.interfaz.portapapeles;
 
-import android.graphics.Paint;
-import java.util.List;
-
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class CalculadorLayout {
 
@@ -15,31 +15,38 @@ public class CalculadorLayout {
     public final int ANCHO_BOTON;
     public final int ALTO_SECCION;
     public final int ESPACIO_ENTRE;
-    
+
     public static final int MAX_LINEAS_FIJO = 4;
     public static final int MAX_LINEAS_TEMP = 10;
-
+    private static final int MAX_CHARS_LAYOUT = 500;
 
     private final TextPaint pinturaTexto;
     private int[] altoTemporales = new int[0];
     private int[] altoFijados = new int[0];
 
     // Ahora guardamos StaticLayouts pre-renderizados en C++
-    private List<StaticLayout> layoutsTemporales = new java.util.ArrayList<>();
-    private List<StaticLayout> layoutsFijadas = new java.util.ArrayList<>();
+    private final List<StaticLayout> layoutsTemporales = new ArrayList<>();
+    private final List<StaticLayout> layoutsFijadas = new ArrayList<>();
 
     public List<StaticLayout> getLayoutsTemporales() { return layoutsTemporales; }
     public List<StaticLayout> getLayoutsFijadas() { return layoutsFijadas; }
 
-
     public CalculadorLayout(TextPaint pinturaTexto, float densidad) {
         this.pinturaTexto = new TextPaint(pinturaTexto);
-        
+
         this.PADDING_H = (int) (24 * densidad);
         this.PADDING_V = (int) (6 * densidad);
-        this.ANCHO_BOTON = (int) (48 * densidad); 
+        this.ANCHO_BOTON = (int) (48 * densidad);
         this.ALTO_SECCION = (int) (30 * densidad);
         this.ESPACIO_ENTRE = (int) (4 * densidad);
+    }
+
+    private static int limiteSeguro(String texto) {
+        int len = texto.length();
+        if (len <= MAX_CHARS_LAYOUT) return len;
+        return Character.isHighSurrogate(texto.charAt(MAX_CHARS_LAYOUT - 1))
+                ? MAX_CHARS_LAYOUT - 1
+                : MAX_CHARS_LAYOUT;
     }
 
     public void recalcular(List<String> temps, List<String> fijos, int anchoVista) {
@@ -48,9 +55,9 @@ public class CalculadorLayout {
         altoTemporales = new int[temps.size()];
         layoutsTemporales.clear();
         for (int i = 0; i < temps.size(); i++) {
-            // El Builder calcula el espaciado, los saltos de línea y los puntos suspensivos automáticamente
+            String item = temps.get(i);
             StaticLayout sl = StaticLayout.Builder
-                .obtain(temps.get(i), 0, temps.get(i).length(), pinturaTexto, anchoTexto)
+                .obtain(item, 0, limiteSeguro(item), pinturaTexto, anchoTexto)
                 .setMaxLines(MAX_LINEAS_TEMP)
                 .setEllipsize(TextUtils.TruncateAt.END)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -62,8 +69,9 @@ public class CalculadorLayout {
         altoFijados = new int[fijos.size()];
         layoutsFijadas.clear();
         for (int i = 0; i < fijos.size(); i++) {
+            String item = fijos.get(i);
             StaticLayout sl = StaticLayout.Builder
-                .obtain(fijos.get(i), 0, fijos.get(i).length(), pinturaTexto, anchoTexto)
+                .obtain(item, 0, limiteSeguro(item), pinturaTexto, anchoTexto)
                 .setMaxLines(MAX_LINEAS_FIJO)
                 .setEllipsize(TextUtils.TruncateAt.END)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -113,7 +121,7 @@ public class CalculadorLayout {
     }
 
     public float anchoTexto(int anchoVista) {
-        return anchoVista - PADDING_H * 2 - ANCHO_BOTON - 16;
+        return Math.max(1, anchoVista - PADDING_H * 2 - ANCHO_BOTON - (PADDING_V * 2));
     }
 
     private boolean tocoBoton(float x, int anchoVista) {

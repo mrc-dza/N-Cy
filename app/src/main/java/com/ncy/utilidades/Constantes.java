@@ -4,8 +4,8 @@ public final class Constantes {
 
     private Constantes() {}
 
-    public static final int MAX_TEMPORALES = 5;
-    public static final int MAX_FIJADOS = 100;
+    public static final int MAX_TEMPORALES = 10;
+    public static final int MAX_FIJADOS = 150;
 
     public static final int CODIGO_BORRAR             = -5;
     public static final int CODIGO_ENTER              = -4;
@@ -68,4 +68,5 @@ public final class Constantes {
     public static final int ICONO_IME_GO     = 9005;
 
     public static final int CODIGO_CAMBIAR_BARRA = -151;
+    public static final int CODIGO_IR_A_NUMEROS     = -152;
 }

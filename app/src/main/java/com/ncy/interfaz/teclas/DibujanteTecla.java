@@ -12,6 +12,7 @@ import com.ncy.estado.EstadoTeclado;
 import com.ncy.modelo.InfoVisual;
 import com.ncy.modelo.Tecla;
 import com.ncy.utilidades.TemaVisual;
+import com.ncy.modelo.DireccionGesto;
 
 public class DibujanteTecla {
 
@@ -87,7 +88,7 @@ public class DibujanteTecla {
         pinturaBorde.setStrokeWidth(tema.getAnchoBordeTecla() * densidadGrafica);
     }
 
-    public void dibujar(Canvas lienzo, Tecla tecla, EstadoTeclado estado, boolean estaPresionada, int gestoEnProgreso) {
+    public void dibujar(Canvas lienzo, Tecla tecla, EstadoTeclado estado, boolean estaPresionada, DireccionGesto gestoEnProgreso) {
         InfoVisual info = gestorApariencia.obtenerInfoVisual(tecla, estado, tema);
         Paint pintura = info.usarPinturaEspecial() ? pinturaEspecial : pinturaTexto;
 
@@ -126,7 +127,7 @@ public class DibujanteTecla {
             dibujarIcono(lienzo, iconoResId, x, y, w, h, pintura.getColor(), 1f);
         } else {
             float cx = x + w / 2f;
-            float cy = y + h / 2f - (pintura.descent() + pintura.ascent()) / 2f;
+            float cy = com.ncy.utilidades.TextoUtil.calcularCentroY(pintura, y, h);
             lienzo.drawText(info.texto(), cx, cy, pintura);
         }
 
@@ -136,7 +137,8 @@ public class DibujanteTecla {
         }
     }
 
-    public void dibujarConOffset(Canvas lienzo, Tecla tecla, EstadoTeclado estado, boolean estaPresionada, int gestoEnProgreso, int offsetY) {
+    public void dibujarConOffset(Canvas lienzo, Tecla tecla, EstadoTeclado estado, boolean estaPresionada, DireccionGesto gestoEnProgreso, int offsetY) {
+
         lienzo.save();
         lienzo.translate(0, -offsetY);
         dibujar(lienzo, tecla, estado, estaPresionada, gestoEnProgreso);
@@ -168,8 +170,16 @@ public class DibujanteTecla {
         
         int iw = (int) (icono.getIntrinsicWidth() * escala);
         int ih = (int) (icono.getIntrinsicHeight() * escala);
+        
+        // VALIDACIÓN CRÍTICA: Si el XML no reporta tamaño, forzamos 24dp para evitar que se dibuje en 0x0
+        if (iw <= 0 || ih <= 0) {
+            iw = (int) (24 * densidadGrafica * escala);
+            ih = (int) (24 * densidadGrafica * escala);
+        }
+        
         int left = x + (w - iw) / 2;
         int top = y + (h - ih) / 2;
+        
         icono.setBounds(left, top, left + iw, top + ih);
         icono.draw(lienzo);
     }
@@ -188,7 +198,7 @@ public class DibujanteTecla {
             pinturaEtiquetaCache.setTextAlign(Paint.Align.CENTER);
             
             pinturaEtiquetaCache.getFontMetricsInt(metricasCache);
-            centradoVerticalEtiqueta = -(metricasCache.descent + metricasCache.ascent) / 2f; 
+            centradoVerticalEtiqueta = com.ncy.utilidades.TextoUtil.calcularCentroY(pinturaEtiquetaCache, 0, 0);
             colorEtiquetaCache = color;
             tamanioEtiquetaCache = tamanio;
         }

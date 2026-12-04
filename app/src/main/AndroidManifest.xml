@@ -4,8 +4,8 @@
 
     <application
         android:name=".NcyApplication" 
-        android:allowBackup="true"
-        android:label="N-Cy"
+        android:allowBackup="false"
+        android:label="N-Cy Keyboard"
         android:supportsRtl="true"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Tema.NCy">
@@ -13,7 +13,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="N-Cy">
+            android:label="N-Cy Keyboard">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

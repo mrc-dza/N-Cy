@@ -37,9 +37,7 @@ public class ConstructorVistaPortapapeles {
         this.gestorTema            = gestorTema;
     }
 
-    public void ensamblar(LinearLayout contenedor,
-                          VistaTeclasXml.OnModoCambiadoListener listener,
-                          int anchoPantalla) {
+    public void ensamblar(LinearLayout contenedor,int anchoPantalla) {
         
         int altoRef = layout.calcularAltoReferencia();
 
@@ -48,21 +46,19 @@ public class ConstructorVistaPortapapeles {
         int totalFilas = filas.size();
 
         int altoBarraAbajo  = (totalFilas > 0) ? altoDeFila(filas, totalFilas - 1) : 0;
-        int altoGestor      = Math.max(altoRef - altoBarraAbajo, 80);
+        int minGestor       = Math.round(80f * contexto.getResources().getDisplayMetrics().density);
+        int altoGestor      = Math.max(altoRef - altoBarraAbajo, minGestor);
 
         agregarScrollGestor(contenedor, altoGestor);
 
         if (totalFilas > 0) {
-            agregarBarra(contenedor, totalFilas - 1, totalFilas - 1, listener);
+            agregarBarra(contenedor, totalFilas - 1, totalFilas - 1);
         }
     }
 
-    private void agregarBarra(LinearLayout contenedor,
-                               int filaDesde, int filaHasta,
-                               VistaTeclasXml.OnModoCambiadoListener listener) {
+    private void agregarBarra(LinearLayout contenedor, int filaDesde, int filaHasta) {
         VistaTeclasXml barra = new VistaTeclasXml(
                 contexto, manejador, estado, layout, filaDesde, filaHasta, gestorTema);
-        barra.setListenerModo(listener);
         contenedor.addView(barra, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));

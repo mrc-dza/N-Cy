@@ -4,11 +4,12 @@ import android.os.Handler;
 import android.os.Looper;
 import com.ncy.modelo.Tecla;
 import com.ncy.utilidades.Constantes;
+import com.ncy.modelo.DireccionGesto;
 
 public class ManejadorRepeticion {
 
     public interface ListenerToqueLargo {
-        boolean onToqueLargo(Tecla tecla, int indiceGesto);
+        boolean onToqueLargo(Tecla tecla, DireccionGesto direccionGesto);
     }
 
     private final Handler temporizador;
@@ -16,7 +17,7 @@ public class ManejadorRepeticion {
     private ListenerToqueLargo listenerToqueLargo;
 
     private Tecla teclaActual;
-    private int indiceGestoActual;
+    private DireccionGesto indiceGestoActual;
     private boolean yaEjecutoAlMenosUnaVez;
 
     // === CONFIGURACIÓN DE VELOCIDAD FLUIDA ===
@@ -42,10 +43,10 @@ public class ManejadorRepeticion {
         this.listenerToqueLargo = listener;
     }
 
-    public void iniciar(Tecla tecla, int indiceGesto) {
+    public void iniciar(Tecla tecla, DireccionGesto direccionGesto) {
         detener();
         this.teclaActual = tecla;
-        this.indiceGestoActual = indiceGesto;
+        this.indiceGestoActual = direccionGesto;
         this.yaEjecutoAlMenosUnaVez = false;
         this.contadorRepeticiones = 0;
 
@@ -67,9 +68,17 @@ public class ManejadorRepeticion {
         if (teclaActual != null && listenerToqueLargo != null) {
             consumido = listenerToqueLargo.onToqueLargo(teclaActual, indiceGestoActual);
         }
-        
-        if (!consumido) {
-            temporizador.postDelayed(tareaRepeticion, INTERVALO_NORMAL);
+        if (consumido) {
+            yaEjecutoAlMenosUnaVez = true; 
+            return;
+        }
+        if (teclaActual != null) {
+            // Obtenemos la tecla exacta hacia la que deslizó el dedo
+            Tecla teclaDestino = teclaActual.obtenerGesto(indiceGestoActual);
+            
+            if (teclaDestino.isRepetible()) {
+                temporizador.postDelayed(tareaRepeticion, INTERVALO_NORMAL);
+            }
         }
     }
 
@@ -78,7 +87,10 @@ public class ManejadorRepeticion {
             contadorRepeticiones++;
             int intervaloActual = INTERVALO_NORMAL;
 
-            if (teclaActual.obtenerCodigo() == Constantes.CODIGO_BORRAR) {
+            // Obtenemos la tecla exacta para saber si debemos acelerar (ej. botón borrar)
+            Tecla teclaDestino = teclaActual.obtenerGesto(indiceGestoActual);
+
+            if (teclaDestino.obtenerCodigo() == Constantes.CODIGO_BORRAR) {
                 if (contadorRepeticiones >= UMBRAL_MAXIMA_VELOCIDAD) {
                     intervaloActual = INTERVALO_RAPIDO; // Velocidad tope
                 } else if (contadorRepeticiones > UMBRAL_INICIO_ACELERACION) {
@@ -94,4 +106,7 @@ public class ManejadorRepeticion {
             temporizador.postDelayed(tareaRepeticion, intervaloActual);
         }
     }
+
+
+   
 }

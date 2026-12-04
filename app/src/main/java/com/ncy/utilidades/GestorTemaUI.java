@@ -46,8 +46,5 @@ public class GestorTemaUI extends GestorTemaBase<TemaVisualUI> {
         }
     }
 
-    @Override
-    public boolean esOscuro() {
-        return obtenerTemaActivo().getNombre().equals("oscuro");
-    }
+ 
 }

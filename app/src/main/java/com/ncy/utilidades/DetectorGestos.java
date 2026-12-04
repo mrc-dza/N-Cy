@@ -1,12 +1,14 @@
 package com.ncy.utilidades;
+import com.ncy.modelo.DireccionGesto;
 
 import android.content.Context;
-
 public class DetectorGestos {
 
     private final int umbralMinimoPx;
     private final int umbralMinimoSq;
     private final int umbralConfirmacionSq;
+
+    
 
     public DetectorGestos(Context contexto) {
         float densidad = contexto.getResources().getDisplayMetrics().density;
@@ -30,8 +32,10 @@ public class DetectorGestos {
         return distanciaSq(xInicial, yInicial, xActual, yActual) >= umbralConfirmacionSq;
     }
 
-    public int evaluarGesto(float xInicial, float yInicial, float xFinal, float yFinal) {
-        if (!superoUmbral(xInicial, yInicial, xFinal, yFinal)) return 0;
+
+
+    public DireccionGesto evaluarGesto(float xInicial, float yInicial, float xFinal, float yFinal) {
+        if (!superoUmbral(xInicial, yInicial, xFinal, yFinal)) return DireccionGesto.CENTRO;
         float deltaX = xFinal - xInicial;
         float deltaY = yFinal - yInicial;
 
@@ -44,12 +48,25 @@ public class DetectorGestos {
         return dx * dx + dy * dy;
     }
 
-    private int determinarIndicePorAngulo(double angulo) {
+    private DireccionGesto determinarIndicePorAngulo(double angulo) {
+        // Convertimos cualquier ángulo negativo a positivo (0 a 360 grados)
+        if (angulo < 0) {
+            angulo += 360.0;
+        }
+        
         int octante = (int) Math.round(angulo / 45.0);
+        
         return switch (octante) {
-            case 0       -> 6; case 1       -> 4; case 2       -> 8; case 3       -> 3;
-            case 4, -4   -> 5; case -3      -> 1; case -2      -> 7; case -1      -> 2;
-            default      -> 0;
+            case 0, 8 -> DireccionGesto.ESTE;      // Equivale a key6
+            case 1    -> DireccionGesto.SURESTE;   // Equivale a key4
+            case 2    -> DireccionGesto.SUR;       // Equivale a key8
+            case 3    -> DireccionGesto.SUROESTE;  // Equivale a key3
+            case 4    -> DireccionGesto.OESTE;     // Equivale a key5
+            case 5    -> DireccionGesto.NOROESTE;  // Equivale a key1
+            case 6    -> DireccionGesto.NORTE;     // Equivale a key7
+            case 7    -> DireccionGesto.NORESTE;   // Equivale a key2
+            default   -> DireccionGesto.CENTRO;    // Equivale a key0
         };
     }
+
 }

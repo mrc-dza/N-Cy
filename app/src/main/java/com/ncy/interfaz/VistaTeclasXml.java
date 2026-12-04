@@ -14,16 +14,11 @@ import com.ncy.modelo.Tecla;
 import com.ncy.teclado.LayoutTeclado;
 import com.ncy.utilidades.GestorTema;
 import com.ncy.utilidades.TemaVisual;
+import com.ncy.modelo.DireccionGesto;
 
 import java.util.List;
 
 public class VistaTeclasXml extends View {
-
-    public interface OnModoCambiadoListener {
-        void onModoCambiado();
-    }
-
-    private OnModoCambiadoListener listenerModo;
 
     private final ManejadorEntrada manejador;
     private final LayoutTeclado layout;
@@ -55,9 +50,9 @@ public class VistaTeclasXml extends View {
         this.pinturaFondoBarra.setStyle(Paint.Style.FILL);
         this.pinturaFondoBarra.setColor(temaActual.getColorFondoBarra());
 
+        // Instanciado con solo 3 parámetros (la UI ahora es reactiva)
         this.controladorBarra = new ControladorBarraAlterna(
-                contexto, estado, this::invalidate,
-                () -> { if (listenerModo != null) listenerModo.onModoCambiado(); }
+                contexto, estado, this::invalidate
         );
 
         this.controladorToque = new ControladorToqueXml(contexto, this, manejador, estado, layout, controladorBarra, filaDesde, filaHasta, gestorTema);
@@ -68,10 +63,6 @@ public class VistaTeclasXml extends View {
     public VistaTeclasXml(Context contexto, ManejadorEntrada manejador,
                           EstadoTeclado estado, LayoutTeclado layout, GestorTema gestorTema) {
         this(contexto, manejador, estado, layout, -1, -1, gestorTema);
-    }
-
-    public void setListenerModo(OnModoCambiadoListener listener) {
-        this.listenerModo = listener;
     }
 
     public void aplicarTema(TemaVisual tema) {
@@ -120,8 +111,8 @@ public class VistaTeclasXml extends View {
         int[] rango = layout.calcularRangoFilas(filaDesde, filaHasta);
         int limiteInferior = rango[0];
         int limiteSuperior = rango[1];
-        
-        if (limiteInferior == 0 && estado.obtenerModoActual() != ModoTeclado.PORTAPAPELES && !todas.isEmpty() && !todas.get(0).isEmpty()) {
+    
+        if (limiteInferior == 0 && estado.obtenerModoActual() != ModoTeclado.PORTAPAPELES && layout.isMostrarBarra() && !todas.isEmpty() && !todas.get(0).isEmpty()) {
             int altoBarra = todas.get(0).get(0).obtenerAlto();
             lienzo.drawRect(0, -offsetY, ancho, altoBarra - offsetY, pinturaFondoBarra);
         }
@@ -137,11 +128,11 @@ public class VistaTeclasXml extends View {
             }
 
             for (Tecla tecla : fila) {
-
                 boolean estaPresionada = (!controladorBarra.isArrastrando() && !controladorBarra.isAnimando() && controladorToque.isTeclaPresionada(tecla));
-                int gestoActivo = estaPresionada ? controladorToque.getGestoEnProgreso(tecla) : 0;
+                DireccionGesto gestoActivo = estaPresionada ? controladorToque.getGestoEnProgreso(tecla) : DireccionGesto.CENTRO;
                 dibujante.dibujarConOffset(lienzo, tecla, estado, estaPresionada, gestoActivo, offsetY);
             }
+
         }
     }
 
@@ -151,11 +142,6 @@ public class VistaTeclasXml extends View {
             return controladorToque.procesarToque(evento);
         }
         return super.onTouchEvent(evento);
-    }
-
-    public void notificarCambioModo() {
-        if (listenerModo != null) listenerModo.onModoCambiado();
-        else invalidate();
     }
 
     public int calcularOffsetY() {

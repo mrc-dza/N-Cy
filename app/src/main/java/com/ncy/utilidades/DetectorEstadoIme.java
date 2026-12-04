@@ -19,10 +19,17 @@ public final class DetectorEstadoIme {
         return false;
     }
 
+
     public static boolean estaSeleccionado(Context contexto) {
-        String actual = Settings.Secure.getString(
+        String actual = android.provider.Settings.Secure.getString(
                 contexto.getContentResolver(),
-                Settings.Secure.DEFAULT_INPUT_METHOD);
-        return actual != null && actual.startsWith(contexto.getPackageName());
+                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+                
+        if (actual == null) return false;
+        
+        android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(actual);
+        return cn != null && cn.getPackageName().equals(contexto.getPackageName());
     }
+
+
 }

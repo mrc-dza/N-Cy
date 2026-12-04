@@ -9,6 +9,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.view.WindowInsets;
 
 import com.ncy.utilidades.DetectorEstadoIme;
 import com.ncy.utilidades.TemaVisualUI;
@@ -42,6 +43,17 @@ public class MainActivity extends Activity {
         btnPaso2 = findViewById(R.id.btnPaso2);
         lineaProgreso = findViewById(R.id.lineaProgreso);
         btnConfiguraciones = findViewById(R.id.btnConfiguraciones);
+
+        raizMain.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                             insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
         
         cardPaso1.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         cardPaso2.setOnClickListener(v -> {

@@ -37,7 +37,4 @@ public abstract class GestorTemaBase<T> {
         return temas.keySet().toArray(new String[0]);
     }
     
-    public boolean esOscuro() {
-        return "oscuro".equals(idTemaActivo);
-    }
 }

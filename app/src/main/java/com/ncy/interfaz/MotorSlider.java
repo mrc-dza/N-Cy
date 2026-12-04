@@ -2,24 +2,19 @@ package com.ncy.interfaz;
 
 import android.content.Context;
 import com.ncy.modelo.Tecla;
-import com.ncy.utilidades.Constantes;
+import com.ncy.modelo.DireccionGesto;
 
 public class MotorSlider {
 
     private final float umbralSliderX;
     private final float umbralSliderY;
 
-    private static final int GESTO_IZQUIERDA = 5;
-    private static final int GESTO_DERECHA   = 6;
-    private static final int GESTO_ARRIBA    = 7;
-    private static final int GESTO_ABAJO     = 8;
-
     private float ultimoX;
     private float ultimoY;
     private boolean activo = false;
 
     public interface OnSliderListener {
-        void onSlider(Tecla tecla, int indiceGesto);
+        void onSlider(Tecla tecla, DireccionGesto direccionGesto);
     }
 
     private final OnSliderListener listener;
@@ -28,7 +23,6 @@ public class MotorSlider {
         this.listener = listener;
         float densidad = contexto.getResources().getDisplayMetrics().density;
         
-        // Horizontal rápido (7dp) para el cursor, Vertical más rígido (20dp) para evitar errores
         this.umbralSliderX = 7f * densidad; 
         this.umbralSliderY = 20f * densidad; 
     }
@@ -49,34 +43,39 @@ public class MotorSlider {
         float deltaX = xActual - ultimoX;
         float deltaY = yActual - ultimoY;
 
-        if (Math.abs(deltaX) > umbralSliderX) {
-            return despacharSlider(teclaActiva, deltaX > 0 ? GESTO_DERECHA : GESTO_IZQUIERDA, xActual, ultimoY);
+        if (activo) {
+            if (Math.abs(deltaX) > umbralSliderX) {
+                return despacharSlider(teclaActiva, deltaX > 0 ? DireccionGesto.ESTE : DireccionGesto.OESTE, xActual, ultimoY);
+            }
+            if (Math.abs(deltaY) > umbralSliderY) {
+                return despacharSlider(teclaActiva, deltaY > 0 ? DireccionGesto.SUR : DireccionGesto.NORTE, ultimoX, yActual);
+            }
+            return false;
         }
 
-        if (Math.abs(deltaY) > umbralSliderY) {
-            return despacharSlider(teclaActiva, deltaY > 0 ? GESTO_ABAJO : GESTO_ARRIBA, ultimoX, yActual);
+        if (Math.abs(deltaX) > Math.abs(deltaY)) {
+            if (Math.abs(deltaX) > umbralSliderX) {
+                return despacharSlider(teclaActiva, deltaX > 0 ? DireccionGesto.ESTE : DireccionGesto.OESTE, xActual, ultimoY);
+            }
+        } else {
+            if (Math.abs(deltaY) > umbralSliderY) {
+                return despacharSlider(teclaActiva, deltaY > 0 ? DireccionGesto.SUR : DireccionGesto.NORTE, ultimoX, yActual);
+            }
         }
 
         return false;
     }
 
-    private boolean despacharSlider(Tecla teclaActiva, int indiceGesto, float nuevoX, float nuevoY) {
-        int codigoDestino = teclaActiva.obtenerGesto(indiceGesto).obtenerCodigo();
+    private boolean despacharSlider(Tecla teclaActiva, DireccionGesto direccionGesto, float nuevoX, float nuevoY) {
+        int codigoDestino = teclaActiva.obtenerGesto(direccionGesto).obtenerCodigo();
 
-        if (esCodigoSlider(codigoDestino)) {
-            listener.onSlider(teclaActiva, indiceGesto);
+        if (com.ncy.modelo.AccionTecla.porCodigo(codigoDestino).isSlider()) {
+            listener.onSlider(teclaActiva, direccionGesto);
             this.ultimoX = nuevoX;
             this.ultimoY = nuevoY;
             this.activo = true;
             return true;
         }
         return false;
-    }
-
-    private boolean esCodigoSlider(int codigo) {
-        return codigo == Constantes.CODIGO_CURSOR_IZQUIERDA
-            || codigo == Constantes.CODIGO_CURSOR_DERECHA
-            || codigo == Constantes.CODIGO_CURSOR_ARRIBA
-            || codigo == Constantes.CODIGO_CURSOR_ABAJO;
     }
 }

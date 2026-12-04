@@ -1,5 +1,8 @@
 package com.ncy.manejadores;
 
+import android.content.ClipDescription;
+import android.os.PersistableBundle;
+
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -17,19 +20,14 @@ public class EscuchadorPortapapelesSistema {
         this.contexto = contexto;
         this.gestor = gestor;
         this.clipboardManager = (ClipboardManager) contexto.getSystemService(Context.CLIPBOARD_SERVICE);
-        
-        // Asignamos la lógica a la variable
+
         this.listener = () -> {
-            if (!clipboardManager.hasPrimaryClip()) return;
-            ClipData clip = clipboardManager.getPrimaryClip();
-            if (clip == null || clip.getItemCount() == 0) return;
-            CharSequence texto = clip.getItemAt(0).coerceToText(contexto);
-            if (texto != null && texto.length() > 0) {
-                gestor.agregar(texto.toString());
+            String textoSeguro = com.ncy.utilidades.LectorPortapapeles.obtenerTextoSeguro(contexto, clipboardManager);
+            if (textoSeguro != null) {
+                gestor.agregar(textoSeguro);
             }
         };
-        
-        // Registramos el listener
+
         clipboardManager.addPrimaryClipChangedListener(this.listener);
     }
 
@@ -38,9 +36,5 @@ public class EscuchadorPortapapelesSistema {
         if (clipboardManager != null && listener != null) {
             clipboardManager.removePrimaryClipChangedListener(listener);
         }
-    }
-
-    public ClipboardManager obtenerClipboardManager() {
-        return clipboardManager;
     }
 }

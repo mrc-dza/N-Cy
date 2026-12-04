@@ -2,6 +2,8 @@ package com.ncy.datos;
 
 import android.content.Context;
 import android.graphics.Paint;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import com.ncy.R;
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class DatosEmoji {
@@ -37,32 +40,61 @@ public class DatosEmoji {
     private static volatile List<List<String>> categorias = null;
     private static volatile Map<String, List<String>> variaciones = null;
 
+    private static volatile boolean cargando = true;
+    private static volatile Runnable oyenteCarga;
+
+    public static boolean isCargando() {
+        return cargando;
+    }
+
+    public static void setOyenteCarga(Runnable oyente) {
+        oyenteCarga = oyente;
+        if (!cargando && oyente != null) {
+            new Handler(Looper.getMainLooper()).post(oyente);
+        }
+    }
+
+    public static void removerOyenteCarga(Runnable oyente) {
+        if (oyenteCarga == oyente) {
+            oyenteCarga = null;
+        }
+    }
+
     public static synchronized void inicializar(Context contexto) {
         if (categorias != null) return;
 
-        // Inicializamos las 9 categorías (0 al 8)
         List<List<String>> cats = new ArrayList<>(9);
         for (int i = 0; i < 9; i++) cats.add(new ArrayList<>());
         Map<String, List<String>> vars = new HashMap<>();
 
-        Paint paint = new Paint(); 
+        Paint paint = new Paint();
 
         try (InputStream is = contexto.getResources().openRawResource(R.raw.emojis);
              BufferedReader reader = new BufferedReader(
                      new InputStreamReader(is, StandardCharsets.UTF_8))) {
 
             String linea;
-            int contador = 0;
+            int categoriaActual = CAT_CARITAS;
             String baseActual = "";
+            boolean primeraLinea = true;
 
             while ((linea = reader.readLine()) != null) {
+                if (primeraLinea) {
+                    linea = linea.replace("\uFEFF", "");
+                    primeraLinea = false;
+                }
+
                 linea = linea.trim();
-                if (linea.isEmpty() || linea.contains(" ")) continue;
+                if (linea.isEmpty()) continue;
 
-                // Obtenemos la categoría exacta basada en el número de línea
-                int categoriaActual = obtenerCategoriaPorLinea(contador);
+                if (linea.startsWith("#")) {
+                    categoriaActual = parsearCategoriaMarcador(linea);
+                    continue;
+                }
 
-                boolean soportado = paint.hasGlyph(linea); 
+                if (linea.contains(" ")) continue;
+
+                boolean soportado = paint.hasGlyph(linea);
 
                 if (tieneTonoPiel(linea)) {
                     if (soportado && !baseActual.isEmpty()) {
@@ -81,7 +113,6 @@ public class DatosEmoji {
                         cats.get(categoriaActual).add(baseActual);
                     }
                 }
-                contador++; 
             }
 
             categorias = cats;
@@ -89,19 +120,26 @@ public class DatosEmoji {
 
         } catch (Exception e) {
             Log.e(TAG, "No se pudieron cargar los emojis", e);
+        } finally {
+            cargando = false;
+            Runnable oyente = oyenteCarga;
+            if (oyente != null) {
+                new Handler(Looper.getMainLooper()).post(oyente);
+            }
         }
     }
 
-    // Mapa maestro que corrige el desfase y asigna los bloques de texto a las categorías de la UI
-    private static int obtenerCategoriaPorLinea(int linea) {
-        if (linea < 2589) return CAT_CARITAS;     // 0 - 2588: Caritas y Personas (Incluye manos)
-        if (linea < 2749) return CAT_ANIMALES;    // 2589 - 2748: Animales
-        if (linea < 2880) return CAT_COMIDA;      // 2749 - 2879: Comida
-        if (linea < 3099) return CAT_VIAJES;      // 2880 - 3098: Viajes (En el texto está antes que actividades)
-        if (linea < 3184) return CAT_ACTIVIDADES; // 3099 - 3183: Actividades (Balones)
-        if (linea < 3450) return CAT_OBJETOS;     // 3184 - 3449: Objetos (Foco, camisas)
-        if (linea < 3674) return CAT_SIMBOLOS;    // 3450 - 3673: Símbolos
-        return CAT_BANDERAS;                      // 3674 en adelante: Banderas
+    private static int parsearCategoriaMarcador(String linea) {
+        String cat = linea.toUpperCase(Locale.ROOT);
+        if (cat.contains("CARITA") || cat.contains("PERSONA")) return CAT_CARITAS;
+        if (cat.contains("ANIMAL") || cat.contains("NATURALEZA")) return CAT_ANIMALES;
+        if (cat.contains("COMIDA") || cat.contains("BEBIDA")) return CAT_COMIDA;
+        if (cat.contains("ACTIVIDAD") || cat.contains("DEPORTE")) return CAT_ACTIVIDADES;
+        if (cat.contains("VIAJE") || cat.contains("LUGAR")) return CAT_VIAJES;
+        if (cat.contains("OBJETO")) return CAT_OBJETOS;
+        if (cat.contains("SIMBOLO") || cat.contains("SÍMBOLO")) return CAT_SIMBOLOS;
+        if (cat.contains("BANDERA")) return CAT_BANDERAS;
+        return CAT_CARITAS;
     }
 
     public static List<String> obtenerCategoria(int indice) {

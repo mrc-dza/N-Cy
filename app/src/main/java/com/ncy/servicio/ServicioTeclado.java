@@ -1,18 +1,19 @@
 package com.ncy.servicio;
 
-import com.ncy.utilidades.ContenedorNcy;
-import com.ncy.utilidades.GestorTema;
+import android.inputmethodservice.InputMethodService;
+import android.text.InputType;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
-import android.inputmethodservice.InputMethodService;
 
+import com.ncy.estado.EstadoShift;
+import com.ncy.estado.EstadoTeclado;
 import com.ncy.estado.ModoTeclado;
-import com.ncy.interfaz.ReconstruibleTeclado;
 import com.ncy.interfaz.VistaTeclado;
-import com.ncy.utilidades.TemaVisual;
+import com.ncy.utilidades.ContenedorNcy;
+import com.ncy.utilidades.GestorTema;
 
-public class ServicioTeclado extends InputMethodService implements ReconstruibleTeclado {
+public class ServicioTeclado extends InputMethodService {
 
     private VistaTeclado vistaTeclado;
     private ContenedorNcy contenedor;
@@ -34,7 +35,7 @@ public class ServicioTeclado extends InputMethodService implements Reconstruible
     @Override
     public void onCreate() {
         super.onCreate();
-        this.contenedor = new ContenedorNcy(this, this);
+        this.contenedor = new ContenedorNcy(this);
         contenedor.obtenerRepositorioConfig().setOyenteCambiosVisuales(oyenteConfiguracion);
         contenedor.obtenerGestorTema().agregarOyente(oyenteTema);
     }
@@ -42,27 +43,34 @@ public class ServicioTeclado extends InputMethodService implements Reconstruible
     @Override
     public View onCreateInputView() {
         this.vistaTeclado = new VistaTeclado(
-            this, 
-            contenedor.obtenerManejadorEntrada(), 
-            contenedor.obtenerEstadoTeclado(), 
+            this,
+            contenedor.obtenerManejadorEntrada(),
+            contenedor.obtenerEstadoTeclado(),
             contenedor.obtenerManejadorPortapapeles(),
             contenedor.obtenerGestorEmojisRecientes(),
-            this, 
             contenedor.obtenerGestorTema(),
             contenedor.obtenerRepositorioConfig()
         );
         return vistaTeclado;
     }
-    
+
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
-        contenedor.obtenerEstadoTeclado().configurarContextoEntrada(info.imeOptions, info.inputType);
-        contenedor.obtenerEstadoTeclado().limpiarModificadores();
-        contenedor.obtenerEstadoTeclado().establecerModo(ModoTeclado.LETRAS);
+        EstadoTeclado estado = contenedor.obtenerEstadoTeclado();
+        estado.configurarContextoEntrada(info.imeOptions, info.inputType);
 
-        InputConnection conexion = getCurrentInputConnection();
-        contenedor.obtenerManejadorEntrada().establecerConexion(conexion);
+        if (!restarting) {
+            estado.limpiarModificadores();
+        }
+
+        if (estado.isCampoNumerico()) {
+            estado.establecerModo(ModoTeclado.NUMEROS);
+        } else if (!restarting) {
+            estado.establecerModo(ModoTeclado.LETRAS);
+        } else if (estado.obtenerModoActual() == ModoTeclado.NUMEROS) {
+            estado.establecerModo(ModoTeclado.LETRAS);
+        }
 
         actualizarMayusculasAutomaticas();
         if (vistaTeclado != null) vistaTeclado.reconstruirYRedibujar();
@@ -71,8 +79,22 @@ public class ServicioTeclado extends InputMethodService implements Reconstruible
     @Override
     public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
-        contenedor.obtenerManejadorEntrada().establecerConexion(null);
-        contenedor.obtenerEstadoTeclado().limpiarModificadores();
+        if (contenedor != null) contenedor.obtenerManejadorEntrada().onFinishInput();
+        if (vistaTeclado != null) vistaTeclado.alOcultar();
+    }
+
+    // CORRECCIÓN DE OVERLAP (Empujar apps hacia arriba)
+    @Override
+    public void onComputeInsets(Insets outInsets) {
+        super.onComputeInsets(outInsets);
+        if (!isExtractViewShown()) {
+            outInsets.contentTopInsets = outInsets.visibleTopInsets;
+        }
+    }
+
+    @Override
+    public boolean onEvaluateFullscreenMode() {
+        return false;
     }
 
     @Override
@@ -86,13 +108,6 @@ public class ServicioTeclado extends InputMethodService implements Reconstruible
     }
 
     @Override
-    public void refrescarTeclado() {
-        if (vistaTeclado != null) {
-            vistaTeclado.reconstruirYRedibujar();
-        }
-    }
-
-    @Override
     public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
         actualizarMayusculasAutomaticas();
@@ -100,53 +115,46 @@ public class ServicioTeclado extends InputMethodService implements Reconstruible
 
     private void actualizarMayusculasAutomaticas() {
         if (contenedor == null) return;
-        
-        com.ncy.estado.EstadoTeclado estado = contenedor.obtenerEstadoTeclado();
-        
+
+        EstadoTeclado estado = contenedor.obtenerEstadoTeclado();
+
         if (estado == null) return;
         if (estado.obtenerModoActual() != ModoTeclado.LETRAS) return;
-        if (estado.obtenerEstadoShift() == com.ncy.estado.EstadoShift.BLOQUEADO) return;
+        if (estado.obtenerEstadoShift() == EstadoShift.BLOQUEADO) return;
         if (estado.isShiftManual()) return;
 
-        if (!contenedor.obtenerRepositorioConfig().leerAutoMayusculas()) return;
-        
+        if (!contenedor.obtenerRepositorioConfig().leerAutoMayusculas() || estado.bloquearAutoMayusculasPorTipo()) {
+            EstadoShift estadoAnterior = estado.obtenerEstadoShift();
+            estado.fijarShiftAutomatico(EstadoShift.APAGADO);
+            if (estadoAnterior != EstadoShift.APAGADO && vistaTeclado != null) {
+                vistaTeclado.redibujar();
+            }
+            return;
+        }
+
         InputConnection conexion = getCurrentInputConnection();
-        android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
-        
+        EditorInfo editorInfo = getCurrentInputEditorInfo();
+
         if (conexion == null || editorInfo == null) return;
 
         int inputType = editorInfo.inputType;
-        int clase = inputType & android.text.InputType.TYPE_MASK_CLASS;
-        int variacion = inputType & android.text.InputType.TYPE_MASK_VARIATION;
+        int clase = inputType & InputType.TYPE_MASK_CLASS;
+        EstadoShift estadoNuevo = EstadoShift.APAGADO;
 
-        com.ncy.estado.EstadoShift estadoNuevo = com.ncy.estado.EstadoShift.APAGADO;
+        if (clase == InputType.TYPE_CLASS_TEXT) {
+            int flagsMayusculas = inputType & (InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS |
+                                               InputType.TYPE_TEXT_FLAG_CAP_WORDS |
+                                               InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
 
-        // Solo activamos auto-mayúsculas si es un campo de texto
-        if (clase == android.text.InputType.TYPE_CLASS_TEXT) {
-            
-            // Bloqueamos contraseñas, correos y URIs/URLs
-            if (variacion != android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD &&
-                variacion != android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD &&
-                variacion != android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD &&
-                variacion != android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
-                variacion != android.text.InputType.TYPE_TEXT_VARIATION_URI) {
-                
-                // Evaluamos según lo que pide el campo. Si no pide nada explícito, usamos ORACIONES por defecto.
-                int reqModes = inputType;
-                if ((reqModes & (android.text.TextUtils.CAP_MODE_CHARACTERS | 
-                                 android.text.TextUtils.CAP_MODE_WORDS | 
-                                 android.text.TextUtils.CAP_MODE_SENTENCES)) == 0) {
-                    reqModes |= android.text.TextUtils.CAP_MODE_SENTENCES;
-                }
-                
-                int modoMayusculas = conexion.getCursorCapsMode(reqModes);
+            if (flagsMayusculas != 0) {
+                int modoMayusculas = conexion.getCursorCapsMode(inputType);
                 if (modoMayusculas != 0) {
-                    estadoNuevo = com.ncy.estado.EstadoShift.NORMAL;
+                    estadoNuevo = EstadoShift.NORMAL;
                 }
             }
         }
-        
-        com.ncy.estado.EstadoShift estadoAnterior = estado.obtenerEstadoShift();
+
+        EstadoShift estadoAnterior = estado.obtenerEstadoShift();
         if (estadoAnterior != estadoNuevo) {
             estado.fijarShiftAutomatico(estadoNuevo);
             if (vistaTeclado != null) {

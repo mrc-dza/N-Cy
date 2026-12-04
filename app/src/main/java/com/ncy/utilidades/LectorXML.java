@@ -16,14 +16,15 @@ public class LectorXML {
         List<Tecla> filaActual = null;
         float alturaFilaActual = 1f;
 
-        // Validamos si el recurso existe antes de intentar abrirlo (Fail-Fast)
         int idRecurso = contexto.getResources().getIdentifier(nombreArchivo, "xml", contexto.getPackageName());
         if (idRecurso == 0) {
             Log.e(TAG, "No se encontró el recurso XML: " + nombreArchivo);
             return filas;
         }
 
-        // OPTIMIZACIÓN: try-with-resources cierra el XML de la memoria RAM automáticamente
+        // Instanciamos el proveedor UNA sola vez para todo el teclado
+        KeyLabelProvider provider = new AndroidKeyLabelProvider(contexto);
+
         try (XmlResourceParser parser = contexto.getResources().getXml(idRecurso)) {
             int tipoEvento = parser.getEventType();
 
@@ -31,7 +32,6 @@ public class LectorXML {
                 if (tipoEvento == XmlResourceParser.START_TAG) {
                     String nombreEtiqueta = parser.getName();
 
-                    // Uso de comparaciones seguras (Yoda conditions)
                     if ("row".equals(nombreEtiqueta)) {
                         filaActual = new ArrayList<>();
                         String alturaStr = parser.getAttributeValue(null, "altura");
@@ -42,7 +42,7 @@ public class LectorXML {
                         String key0    = parser.getAttributeValue(null, "key0");
 
                         String aliasCentral = (key0 != null) ? key0 : " ";
-                        Tecla teclaCentral = FabricaTeclas.crearDesdeAlias(aliasCentral, contexto);
+                        Tecla teclaCentral = FabricaTeclas.crearDesdeAlias(aliasCentral, contexto, provider);
 
                         teclaCentral.fijarPeso((pesoStr != null) ? Float.parseFloat(pesoStr) : 1f);
                         teclaCentral.fijarMultiplicadorAlto(alturaFilaActual);
@@ -51,14 +51,18 @@ public class LectorXML {
                             String aliasGesto  = parser.getAttributeValue(null, "key"    + i);
                             String aliasOculto = parser.getAttributeValue(null, "oculto" + i);
 
-                            if (aliasGesto != null && aliasOculto != null) {
-                                Log.w(TAG, "key" + i + " y oculto" + i + " definidos a la vez en tecla '" + aliasCentral + "'. Se usa oculto" + i + ".");
-                            }
+                            if (aliasGesto != null || aliasOculto != null) {
+                                DireccionGesto direccion = DireccionGesto.porValor(i);
 
-                            if (aliasOculto != null) {
-                                teclaCentral.establecerGesto(i, FabricaTeclas.crearDesdeAlias(aliasOculto, contexto), true);
-                            } else if (aliasGesto != null) {
-                                teclaCentral.establecerGesto(i, FabricaTeclas.crearDesdeAlias(aliasGesto, contexto), false);
+                                if (aliasGesto != null && aliasOculto != null) {
+                                    Log.w(TAG, "key" + i + " y oculto" + i + " definidos a la vez en tecla '" + aliasCentral + "'. Se usa oculto" + i + ".");
+                                }
+
+                                if (aliasOculto != null) {
+                                    teclaCentral.establecerGesto(direccion, FabricaTeclas.crearDesdeAlias(aliasOculto, contexto, provider), true);
+                                } else if (aliasGesto != null) {
+                                    teclaCentral.establecerGesto(direccion, FabricaTeclas.crearDesdeAlias(aliasGesto, contexto, provider), false);
+                                }
                             }
                         }
 

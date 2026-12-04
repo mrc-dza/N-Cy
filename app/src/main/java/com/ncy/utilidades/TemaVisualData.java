@@ -111,7 +111,8 @@ public class TemaVisualData implements TemaVisual {
         private int colorTeclaModActivo = Color.rgb(39, 39, 39);
         private int colorTextoPrincipal = Color.rgb(255, 255, 255);
         private int colorTextoEspecial = Color.rgb(255, 255, 255);
-        private int colorTextoModApagado = Color.rgb(69, 71, 70);
+        
+        private int colorTextoModApagado = Color.rgb(200, 200, 200); 
         private int colorTextoModActivo = Color.rgb(0, 120, 215);
         private int colorTextoVacio = Color.rgb(136, 136, 136);
         private int colorAcento = Color.rgb(0, 225, 255);

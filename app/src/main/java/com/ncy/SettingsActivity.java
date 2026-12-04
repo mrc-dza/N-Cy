@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.WindowInsets;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -35,8 +36,20 @@ public class SettingsActivity extends Activity {
         
         setContentView(R.layout.activity_settings);
 
-        // Pintar el fondo principal y cabeceras
-        findViewById(R.id.raizSettings).setBackgroundColor(temaUI.getColorFondoGeneral());
+
+        View raizSettings = findViewById(R.id.raizSettings);
+        raizSettings.setBackgroundColor(temaUI.getColorFondoGeneral());
+        
+        raizSettings.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                             insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
         ((TextView) findViewById(R.id.txtSettingsTitle)).setTextColor(temaUI.getColorTextoPrincipal());
         ((TextView) findViewById(R.id.txtSettingsSubtitle)).setTextColor(temaUI.getColorTextoSecundario());
         
@@ -214,17 +227,21 @@ public class SettingsActivity extends Activity {
         
         seekbar.setMax(item.max);
         seekbar.setProgress(progresoActual);
-        
+
         seekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private int progresoPendiente = progresoActual;
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 int porcentaje = ConversionAltura.progresoAPorcentaje(progress);
                 txtValor.setText(porcentaje + "%");
-                if (fromUser) item.escritor.accept(progress);
+                if (fromUser) progresoPendiente = progress;
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                item.escritor.accept(progresoPendiente);
+            }
         });
+        
 
         return card;
     }

@@ -1,74 +1,64 @@
 package com.ncy.datos;
 
 import com.ncy.utilidades.Constantes;
-import java.util.ArrayList;
+import com.ncy.utilidades.ListaMRU;
 import java.util.List;
 
 public class HistorialPortapapeles {
 
-    private final List<String> temporales = new ArrayList<>();
-    private final List<String> fijados    = new ArrayList<>();
+    private final ListaMRU<String> temporales = new ListaMRU<>(Constantes.MAX_TEMPORALES);
+    private final ListaMRU<String> fijados    = new ListaMRU<>(Constantes.MAX_FIJADOS);
     
     public void cargar(List<String> temps, List<String> fijos) {
-        temporales.addAll(temps);
-        fijados.addAll(fijos);
+        temporales.cargar(temps);
+        fijados.cargar(fijos);
     }
 
     public boolean agregar(String texto) {
         if (texto == null || texto.trim().isEmpty()) return false;
-        if (fijados.contains(texto)) return false;
+        if (fijados.contiene(texto)) return false;
         
-        temporales.remove(texto);
-        temporales.add(0, texto);
-        
-        if (temporales.size() > Constantes.MAX_TEMPORALES) {
-            temporales.remove(temporales.size() - 1);
-        }
-        return true;
+        return temporales.agregar(texto);
     }
 
     public boolean fijar(int indice) {
-        if (indice < 0 || indice >= temporales.size()) return false;
-        
-        if (fijados.size() >= Constantes.MAX_FIJADOS) {
-            fijados.remove(fijados.size() - 1);
+        String texto = temporales.remover(indice);
+        if (texto != null) {
+            // Internamente lo agrega al principio y recorta si es necesario
+            fijados.agregar(texto);
+            return true;
         }
-        
-        fijados.add(0, temporales.remove(indice));
-        return true;
+        return false;
     }
 
     public boolean eliminarFijado(int indice) {
-        if (indice < 0 || indice >= fijados.size()) return false;
-        fijados.remove(indice);
-        return true;
+        return fijados.remover(indice) != null;
     }
 
     public boolean limpiarTemporales() {
         if (temporales.isEmpty()) return false;
-        temporales.clear();
+        temporales.limpiar();
         return true;
     }
 
     public List<String> obtenerTemporales() {
-        return new ArrayList<>(temporales);
+        return temporales.obtenerTodos();
     }
 
     public List<String> obtenerFijados() {
-        return new ArrayList<>(fijados);
+        return fijados.obtenerTodos();
     }
 
-    // Añadir al final de HistorialPortapapeles.java
     public boolean limpiarTodo() {
         if (temporales.isEmpty() && fijados.isEmpty()) return false;
-        temporales.clear();
-        fijados.clear();
+        temporales.limpiar();
+        fijados.limpiar();
         return true;
     }
 
     public boolean limpiarFijados() {
         if (fijados.isEmpty()) return false;
-        fijados.clear();
+        fijados.limpiar();
         return true;
     }
 }

@@ -23,6 +23,7 @@ import com.ncy.R;
 import com.ncy.datos.DatosEmoji;
 import com.ncy.manejadores.GestorEmojisRecientes;
 import com.ncy.manejadores.ManejadorEntrada;
+import com.ncy.modelo.DireccionGesto;
 import com.ncy.modelo.TeclaAccion;
 import com.ncy.utilidades.Constantes;
 import com.ncy.utilidades.GestorTema;
@@ -45,13 +46,13 @@ public class VistaGestorEmojis extends LinearLayout {
     private final GestorEmojisRecientes gestorRecientes;
     private final TemaVisual tema;
     private final ManejadorEntrada manejador;
-    private final Runnable callbackCambioModo;
-    
-    private int categoriaActual = DatosEmoji.CAT_RECIENTES;
+    private final TextView txtVacio;
 
+    private int categoriaActual = DatosEmoji.CAT_RECIENTES;
+    private PopupWindow popupActivo = null;
 
     private final int[] recursosCategorias = {
-        0,                            
+        0,
         R.drawable.ic_reloj,          // Categoría 0: Recientes
         R.drawable.ic_carita,         // Categoría 1: Caritas
         R.drawable.ic_oso,            // Categoría 2: Animales
@@ -74,36 +75,40 @@ public class VistaGestorEmojis extends LinearLayout {
         }
     };
 
+    private final Runnable oyenteFinCarga = () -> {
+        if (categoriaActual != DatosEmoji.CAT_RECIENTES) {
+            cambiarCategoria(categoriaActual);
+        }
+    };
+
     public VistaGestorEmojis(Context contexto, ManejadorEntrada manejador, GestorEmojisRecientes gestorRecientes, GestorTema gestorTema, Runnable callbackCambioModo) {
         super(contexto);
         this.manejador = manejador;
         this.gestorRecientes = gestorRecientes;
         this.tema = gestorTema.obtenerTemaActivo();
-        this.callbackCambioModo = callbackCambioModo;
 
         setOrientation(LinearLayout.VERTICAL);
         setBackgroundColor(tema.getColorFondoGeneral());
         sinFoco(this);
 
         gridEmojis = new GridView(contexto);
-        gridEmojis.setNumColumns(9); 
+        gridEmojis.setNumColumns(9);
         gridEmojis.setVerticalSpacing(dpAPx(8));
         gridEmojis.setHorizontalSpacing(dpAPx(4));
         gridEmojis.setPadding(dpAPx(4), dpAPx(8), dpAPx(4), dpAPx(8));
         gridEmojis.setClipToPadding(false);
-        gridEmojis.setFastScrollEnabled(false); 
-        
+        gridEmojis.setFastScrollEnabled(false);
+
         sinFoco(gridEmojis);
 
-        // Contenedor FrameLayout para permitir usar setEmptyView() limpiamente en el GridView
         FrameLayout contenedorGrid = new FrameLayout(contexto);
         contenedorGrid.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1.0f));
 
         gridEmojis.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        TextView txtVacio = new TextView(contexto);
+        txtVacio = new TextView(contexto);
         txtVacio.setGravity(Gravity.CENTER);
-        txtVacio.setText("No hay emojis recientes");
+        txtVacio.setText(contexto.getString(R.string.emoji_sin_recientes));
         txtVacio.setTextColor(tema.getColorTextoVacio());
         txtVacio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         txtVacio.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -118,7 +123,7 @@ public class VistaGestorEmojis extends LinearLayout {
         adaptador = new AdaptadorEmojis(contexto, iniciales);
         gridEmojis.setAdapter(adaptador);
 
-        gridEmojis.setOnItemClickListener((parent, view, position, id) -> 
+        gridEmojis.setOnItemClickListener((parent, view, position, id) ->
             enviarEmoji(adaptador.getItem(position)));
 
         gridEmojis.setOnItemLongClickListener((parent, view, position, id) -> {
@@ -126,7 +131,7 @@ public class VistaGestorEmojis extends LinearLayout {
             List<String> vars = DatosEmoji.obtenerVariaciones(emoji);
             if (vars != null && vars.size() > 1) {
                 mostrarPopupVariaciones(view, vars);
-                return true; 
+                return true;
             }
             return false;
         });
@@ -144,7 +149,7 @@ public class VistaGestorEmojis extends LinearLayout {
         for (int i = 0; i < recursosCategorias.length; i++) {
             final int indice = i;
             View btn;
-            
+
             if (indice == BTN_ABC) {
                 TextView txt = new TextView(contexto);
                 txt.setGravity(Gravity.CENTER);
@@ -159,25 +164,26 @@ public class VistaGestorEmojis extends LinearLayout {
                 img.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 int p = dpAPx(12);
                 img.setPadding(p, p, p, p);
-                
+
                 if (indice == BTN_BORRAR) {
                     img.setColorFilter(tema.getColorTextoPrincipal());
                 }
                 btn = img;
             }
-            
+
             sinFoco(btn);
             LayoutParams pBtn = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1.0f);
             btn.setLayoutParams(pBtn);
             btn.setBackgroundColor(Color.TRANSPARENT);
-            
+
             if (indice == BTN_BORRAR) {
                 configurarBotonBorrar(btn);
             } else {
                 btn.setOnClickListener(v -> {
+                    manejador.ejecutarVibracion();
                     if (indice == BTN_ABC) {
-                        manejador.procesarToque(new TeclaAccion(Constantes.CODIGO_IR_A_LETRAS, "ABC"), 0);
-                        if (callbackCambioModo != null) callbackCambioModo.run();
+                        // procesarToque ya cambia el modo en EstadoTeclado y notifica a VistaTeclado
+                        manejador.procesarToque(new TeclaAccion(Constantes.CODIGO_IR_A_LETRAS, "ABC"), DireccionGesto.CENTRO);
                     } else {
                         cambiarCategoria(indice - OFFSET_CATEGORIA);
                     }
@@ -198,6 +204,11 @@ public class VistaGestorEmojis extends LinearLayout {
         }
     }
 
+    public void limpiarRecursos() {
+        handlerBorrar.removeCallbacks(repetirBorrado);
+        cerrarPopupActivo();
+    }
+
     private void enviarEmoji(String emoji) {
         gestorRecientes.agregar(emoji);
         manejador.insertarEmoji(emoji);
@@ -208,6 +219,7 @@ public class VistaGestorEmojis extends LinearLayout {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     v.setPressed(true);
+                    manejador.ejecutarVibracion();
                     manejador.borrarAtras();
                     handlerBorrar.postDelayed(repetirBorrado, RETRASO_REPETICION_MS);
                     return true;
@@ -222,15 +234,35 @@ public class VistaGestorEmojis extends LinearLayout {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        DatosEmoji.setOyenteCarga(oyenteFinCarga);
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         handlerBorrar.removeCallbacks(repetirBorrado);
+        // Reemplazar: DatosEmoji.setOyenteCarga(null);
+        DatosEmoji.removerOyenteCarga(oyenteFinCarga);
+        cerrarPopupActivo();
         super.onDetachedFromWindow();
     }
 
+    private void cerrarPopupActivo() {
+        if (popupActivo != null) {
+            if (popupActivo.isShowing()) {
+                popupActivo.dismiss();
+            }
+            popupActivo = null;
+        }
+    }
+
     private void mostrarPopupVariaciones(View vistaAncla, List<String> variaciones) {
+        cerrarPopupActivo();
+
         GridLayout gridLayout = new GridLayout(getContext());
         gridLayout.setColumnCount(Math.min(variaciones.size(), 6));
-        
+
         UiHelper.aplicarFondoCard(gridLayout, tema.getColorFondoBarra(), tema.getColorSeparador(), 12f);
         int padding = dpAPx(6);
         gridLayout.setPadding(padding, padding, padding, padding);
@@ -238,6 +270,10 @@ public class VistaGestorEmojis extends LinearLayout {
         PopupWindow popup = new PopupWindow(gridLayout, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popup.setElevation(dpAPx(4));
+        popup.setOnDismissListener(() -> {
+            if (popupActivo == popup) popupActivo = null;
+        });
+        popupActivo = popup;
 
         int tamanoCelda = dpAPx(AdaptadorEmojis.CELDA_DP);
 
@@ -251,23 +287,23 @@ public class VistaGestorEmojis extends LinearLayout {
             txt.getLayoutParams().height = tamanoCelda;
             txt.setBackgroundColor(Color.TRANSPARENT);
             txt.setIncludeFontPadding(false);
-            
+
             txt.setOnClickListener(v -> {
                 enviarEmoji(var);
-                popup.dismiss(); 
+                popup.dismiss();
             });
             gridLayout.addView(txt);
         }
 
         int[] loc = new int[2];
-        vistaAncla.getLocationInWindow(loc);
-        
+        vistaAncla.getLocationOnScreen(loc);
+
         gridLayout.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         int popupWidth = gridLayout.getMeasuredWidth();
         int popupHeight = gridLayout.getMeasuredHeight();
 
         int x = loc[0] + (vistaAncla.getWidth() / 2) - (popupWidth / 2);
-        int y = loc[1] - popupHeight - dpAPx(8); 
+        int y = loc[1] - popupHeight - dpAPx(8);
 
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         if (x < dpAPx(8)) x = dpAPx(8);
@@ -277,21 +313,26 @@ public class VistaGestorEmojis extends LinearLayout {
     }
 
     private void cambiarCategoria(int nueva) {
-        if (categoriaActual == nueva) {
-            gridEmojis.setSelection(0);
-            return;
-        }
         categoriaActual = nueva;
-        List<String> datos = (nueva == DatosEmoji.CAT_RECIENTES) ? 
+
+        if (DatosEmoji.isCargando()) {
+            txtVacio.setText(getContext().getString(R.string.emoji_cargando));
+        } else if (nueva == DatosEmoji.CAT_RECIENTES) {
+            txtVacio.setText(getContext().getString(R.string.emoji_sin_recientes));
+        } else {
+            txtVacio.setText(getContext().getString(R.string.emoji_categoria_vacia));
+        }
+
+        List<String> datos = (nueva == DatosEmoji.CAT_RECIENTES) ?
             gestorRecientes.obtenerRecientes() : DatosEmoji.obtenerCategoria(nueva);
-            
+
         adaptador.actualizarDatos(datos);
         gridEmojis.setSelection(0);
         actualizarEstiloBotones();
     }
 
     private void actualizarEstiloBotones() {
-        for (int i = OFFSET_CATEGORIA; i < BTN_BORRAR; i++) { 
+        for (int i = OFFSET_CATEGORIA; i < BTN_BORRAR; i++) {
             ImageView btn = (ImageView) barraCategorias.getChildAt(i);
             if ((i - OFFSET_CATEGORIA) == categoriaActual) {
                 btn.setColorFilter(tema.getColorAcento());

@@ -5,10 +5,12 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.view.MotionEvent;
 import android.view.animation.DecelerateInterpolator;
 
 import com.ncy.estado.EstadoTeclado;
 import com.ncy.interfaz.teclas.DibujanteTecla;
+import com.ncy.modelo.DireccionGesto;
 import com.ncy.modelo.Tecla;
 import com.ncy.utilidades.LectorXML;
 
@@ -25,47 +27,76 @@ public class ControladorBarraAlterna {
 
     private boolean arrastrando = false;
     private boolean animandoSnap = false;
+    private int punteroActivoId = MotionEvent.INVALID_POINTER_ID;
     private float desplazamientoX = 0f;
     private List<Tecla> barraAlterna = null;
     private int paginaAlterna = 1;
+    private ValueAnimator snapAnimator = null;
 
     private final Context contexto;
     private final EstadoTeclado estado;
     private final Runnable alSolicitarRedibujo;
-    private final Runnable alCambiarPagina;
 
     public ControladorBarraAlterna(Context contexto, EstadoTeclado estado,
-                                   Runnable alSolicitarRedibujo, Runnable alCambiarPagina) {
+                                   Runnable alSolicitarRedibujo) {
         this.contexto = contexto;
         this.estado = estado;
         this.alSolicitarRedibujo = alSolicitarRedibujo;
-        this.alCambiarPagina = alCambiarPagina;
     }
 
     public boolean isArrastrando() { return arrastrando; }
     public boolean isAnimando() { return animandoSnap; }
+    public int getPunteroActivoId() { return punteroActivoId; }
 
-    public void iniciarArrastre(int anchoPantalla, int altoFila) {
-        arrastrando = true;
+    public void iniciarArrastre(int pointerId, int anchoPantalla, int altoFila) {
+        cancelarAnimacion();
+        this.arrastrando = true;
+        this.punteroActivoId = pointerId;
+        this.desplazamientoX = 0f;
         cargarBarraAlterna(anchoPantalla, altoFila);
     }
 
     public void actualizarArrastre(float dx) {
+        if (!arrastrando) return;
         desplazamientoX = dx;
         alSolicitarRedibujo.run();
     }
 
-    // Actualizado: Ahora recibe velocidadX desde la Vista
     public void soltarArrastre(float ancho, float velocidadX) {
+        if (!arrastrando) return;
         arrastrando = false;
+        punteroActivoId = MotionEvent.INVALID_POINTER_ID;
         animarSnapBarra(ancho, velocidadX);
+    }
+
+    public void cancelar() {
+        cancelarAnimacion();
+        boolean requeriaRedibujo = arrastrando || animandoSnap || desplazamientoX != 0f;
+        arrastrando = false;
+        animandoSnap = false;
+        punteroActivoId = MotionEvent.INVALID_POINTER_ID;
+        desplazamientoX = 0f;
+        barraAlterna = null;
+        if (requeriaRedibujo) {
+            alSolicitarRedibujo.run();
+        }
+    }
+
+    private void cancelarAnimacion() {
+        if (snapAnimator != null) {
+            snapAnimator.removeAllListeners();
+            snapAnimator.cancel();
+            snapAnimator = null;
+        }
+        animandoSnap = false;
     }
 
     public void dibujar(Canvas lienzo, List<Tecla> filaPrincipal, DibujanteTecla dibujante, int offsetY, int ancho) {
         lienzo.save();
         lienzo.translate(desplazamientoX, 0);
+
         for (Tecla tecla : filaPrincipal) {
-            dibujante.dibujarConOffset(lienzo, tecla, estado, false, 0, offsetY);
+            dibujante.dibujarConOffset(lienzo, tecla, estado, false, DireccionGesto.CENTRO, offsetY);
         }
         lienzo.restore();
 
@@ -74,7 +105,7 @@ public class ControladorBarraAlterna {
             float offsetAlterno = (desplazamientoX > 0) ? desplazamientoX - ancho : desplazamientoX + ancho;
             lienzo.translate(offsetAlterno, 0);
             for (Tecla tecla : barraAlterna) {
-                dibujante.dibujarConOffset(lienzo, tecla, estado, false, 0, offsetY);
+                dibujante.dibujarConOffset(lienzo, tecla, estado, false, DireccionGesto.CENTRO, offsetY);
             }
             lienzo.restore();
         }
@@ -88,16 +119,9 @@ public class ControladorBarraAlterna {
         List<List<Tecla>> filas = LectorXML.parsear(contexto, nombreXml);
         if (!filas.isEmpty()) {
             barraAlterna = filas.get(0);
-            float totalPesos = 0f;
-            for (Tecla t : barraAlterna) totalPesos += t.obtenerPeso();
-            float anchoUnidad = (float) anchoPantalla / totalPesos;
-            int posX = 0;
-            for (int i = 0; i < barraAlterna.size(); i++) {
-                Tecla t = barraAlterna.get(i);
-                int ancho = (i == barraAlterna.size() - 1) ? (anchoPantalla - posX) : Math.round(anchoUnidad * t.obtenerPeso());
-                t.aplicarGeometria(posX, 0, ancho, altoFila);
+            com.ncy.utilidades.DistribuidorFilas.distribuir(barraAlterna, anchoPantalla, 0, altoFila);
+            for (Tecla t : barraAlterna) {
                 t.setEstiloTransparente(true);
-                posX += ancho;
             }
         }
     }
@@ -106,21 +130,17 @@ public class ControladorBarraAlterna {
         float destinoX = 0f;
         boolean cambiarPagina = false;
 
-        // Umbrales ajustados para mayor precisión
-        float umbralDistanciaCambio = ancho / FACTOR_UMBRAL_DISTANCIA; // Necesitas mover un 40% para que cambie lento
+        float umbralDistanciaCambio = ancho / FACTOR_UMBRAL_DISTANCIA;
 
-        // 1. Decidir si cambiamos de página
         if (Math.abs(velocidadX) > VELOCIDAD_FLING_PX_S) {
-            // Lanzamiento rápido: sigue la dirección del dedo
-            if (velocidadX > 0 && desplazamientoX > -ancho/2) {
+            if (velocidadX > 0 && desplazamientoX > -ancho / 2f) {
                 destinoX = ancho;
                 cambiarPagina = true;
-            } else if (velocidadX < 0 && desplazamientoX < ancho/2) {
+            } else if (velocidadX < 0 && desplazamientoX < ancho / 2f) {
                 destinoX = -ancho;
                 cambiarPagina = true;
             }
         } else {
-            // Deslizamiento lento: requiere haber superado el 40% del ancho
             if (desplazamientoX > umbralDistanciaCambio) {
                 destinoX = ancho;
                 cambiarPagina = true;
@@ -130,22 +150,17 @@ public class ControladorBarraAlterna {
             }
         }
 
-        // 2. Cálculo de Duración "Snap" (Aquí está el truco)
         long duracion;
         if (Math.abs(velocidadX) > VELOCIDAD_LENTA_PX_S) {
-            // Si hay buena velocidad, calculamos tiempo proporcional para que sea fluido
             float distanciaRestante = Math.abs(destinoX - desplazamientoX);
             duracion = (long) (distanciaRestante / Math.abs(velocidadX) * 1000);
-            duracion = Math.max(DURACION_SNAP_MIN_MS, Math.min(duracion, DURACION_SNAP_MAX_MS)); // Máximo 300ms para que no sea lento
+            duracion = Math.max(DURACION_SNAP_MIN_MS, Math.min(duracion, DURACION_SNAP_MAX_MS));
         } else {
-            // Si el movimiento es lento (< 500px/s), usamos un tiempo fijo y corto
-            // Esto quita la sensación de "chicle" o "deslizamiento largo"
             duracion = DURACION_SNAP_LENTO_MS;
         }
 
-        // 3. Ejecutar Animación
         animandoSnap = true;
-        ValueAnimator snapAnimator = ValueAnimator.ofFloat(desplazamientoX, destinoX);
+        snapAnimator = ValueAnimator.ofFloat(desplazamientoX, destinoX);
         snapAnimator.setDuration(duracion);
         snapAnimator.setInterpolator(new DecelerateInterpolator(2f));
         final boolean finalCambiarPagina = cambiarPagina;
@@ -158,9 +173,9 @@ public class ControladorBarraAlterna {
             @Override
             public void onAnimationEnd(Animator animation) {
                 animandoSnap = false;
+                snapAnimator = null;
                 if (finalCambiarPagina) {
                     estado.establecerPaginaBarra(paginaAlterna);
-                    alCambiarPagina.run();
                 }
                 desplazamientoX = 0f;
                 barraAlterna = null;

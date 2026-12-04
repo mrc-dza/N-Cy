@@ -37,13 +37,13 @@
     <string name="key_space">ESPACIO</string>
     <string name="key_select_all">Sel</string>
     <string name="key_enter">↵</string>
-    <string name="key_tab">Tab</string>
+    <string name="key_tab">tab</string>
     <string name="key_cut">Cortar</string>
     <string name="key_paste_plain">Pegar Limpio</string>
-    <string name="key_home">Inicio</string>
-    <string name="key_end">Fin</string>
-    <string name="key_insert">Ins</string>
-    <string name="key_delete">Supr</string>
+    <string name="key_home">inicio</string>
+    <string name="key_end">fin</string>
+    <string name="key_insert">ins</string>
+    <string name="key_delete">supr</string>
     <string name="key_scroll_lock">ScrLk</string>
     
     <!-- Acciones IME Dinámicas -->
@@ -55,4 +55,9 @@
 
     <string name="historial_vacio">Historial vacío</string>
     <string name="historial_fijados">FIJADOS</string>
+
+    <string name="emoji_cargando">Cargando emojis...</string>
+    <string name="emoji_sin_recientes">No hay emojis recientes</string>
+    <string name="emoji_categoria_vacia">Categoría vacía</string>
+    <string name="etiqueta_copiado">Copiado N-Cy</string>
 </resources>

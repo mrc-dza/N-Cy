@@ -46,7 +46,7 @@
   <key key0="b" />
   <key key0="n" />
   <key key0="m" />
-  <key key0="backspace" peso="1.5" />
+  <key key0="backspace"  oculto5="backspace_word" oculto6="delete_word" peso="1.5" />
  </row>
  <row>
   <key key0="sym" oculto7="emoji" peso="1.5"/>

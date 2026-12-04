@@ -30,6 +30,7 @@ public class VistaGestorPortapapeles extends View
     private final DibujanteLista   dibujante;
     
     private int     itemPresionado    = -1;
+    private boolean presionandoBoton = false;
     private boolean presionandoFijado = false;
 
     private List<String> tempsActuales;
@@ -89,8 +90,9 @@ public class VistaGestorPortapapeles extends View
             necesitaRecalcular = false;
         }
 
+        int altoVacio = Math.round(120f * getResources().getDisplayMetrics().density);
         int alto = (tempsActuales.isEmpty() && fijosActuales.isEmpty())
-                ? 120 : calculador.altoTotal(tempsActuales.size(), fijosActuales.size());
+                ? altoVacio : calculador.altoTotal(tempsActuales.size(), fijosActuales.size());
                 
         setMeasuredDimension(ancho, alto);
     }
@@ -128,19 +130,18 @@ public class VistaGestorPortapapeles extends View
 
         return switch (evento.getAction()) {
             case MotionEvent.ACTION_DOWN -> {
-                CalculadorLayout.ResultadoToque r = calculador.resolverToque(
-                        x, y, tempsActuales.size(), fijosActuales.size(), getWidth());
+                CalculadorLayout.ResultadoToque r = calculador.resolverToque(x, y, tempsActuales.size(), fijosActuales.size(), getWidth());
                 if (r.zona() != CalculadorLayout.Zona.NINGUNA) {
                     itemPresionado    = r.indice();
-                    presionandoFijado = r.zona() == CalculadorLayout.Zona.FIJADO;
+                    presionandoFijado = (r.zona() == CalculadorLayout.Zona.FIJADO);
+                    presionandoBoton  = r.tocoBoton(); 
                     invalidate(); 
                 }
                 yield true; 
             }
             case MotionEvent.ACTION_MOVE -> {
                 if (itemPresionado != -1) {
-                    CalculadorLayout.ResultadoToque move = calculador.resolverToque(
-                            x, y, tempsActuales.size(), fijosActuales.size(), getWidth());
+                    CalculadorLayout.ResultadoToque move = calculador.resolverToque(x, y, tempsActuales.size(), fijosActuales.size(), getWidth());
                     if (move.indice() != itemPresionado || (move.zona() == CalculadorLayout.Zona.FIJADO) != presionandoFijado) {
                         resetearEstadoTactil();
                     }
@@ -149,9 +150,8 @@ public class VistaGestorPortapapeles extends View
             }
             case MotionEvent.ACTION_UP -> {
                 if (itemPresionado != -1) {
-                    CalculadorLayout.ResultadoToque up = calculador.resolverToque(
-                            x, y, tempsActuales.size(), fijosActuales.size(), getWidth());
-                    if (up.indice() == itemPresionado && (up.zona() == CalculadorLayout.Zona.FIJADO) == presionandoFijado) {
+                    CalculadorLayout.ResultadoToque up = calculador.resolverToque(x, y, tempsActuales.size(), fijosActuales.size(), getWidth());
+                    if (up.indice() == itemPresionado && (up.zona() == CalculadorLayout.Zona.FIJADO) == presionandoFijado && up.tocoBoton() == presionandoBoton) {
                         ejecutarAccion(up);
                     }
                     resetearEstadoTactil();

@@ -159,17 +159,7 @@ public class LayoutTeclado {
             float multiplicador = fila.get(0).obtenerMultiplicadorAlto();
             int altoFila = Math.round(altoTotalAsignado * (multiplicador / sumaMultiplicadores));
             
-            float totalPesos = 0f;
-            for (Tecla p : fila) totalPesos += p.obtenerPeso();
-            float anchoUnidad = (float) anchoPantalla / totalPesos;
-            
-            int posX = 0;
-            for (int i = 0; i < fila.size(); i++) {
-                Tecla t = fila.get(i);
-                int ancho = (i == fila.size() - 1) ? (anchoPantalla - posX) : Math.round(anchoUnidad * t.obtenerPeso());
-                t.aplicarGeometria(posX, posY, ancho, altoFila);
-                posX += ancho;
-            }
+            com.ncy.utilidades.DistribuidorFilas.distribuir(fila, anchoPantalla, posY, altoFila);
             posY += altoFila;
         }
     }
@@ -196,9 +186,14 @@ public class LayoutTeclado {
     }
 
     public List<List<Tecla>> obtenerMatriz() { return matrizActual; }
+
     public int[] calcularRangoFilas(int filaDesde, int filaHasta) {
         int limiteInferior = (filaDesde == -1) ? 0 : Math.max(filaDesde, 0);
+        limiteInferior = Math.min(limiteInferior, matrizActual.size());
+        
         int limiteSuperior = (filaHasta == -1) ? matrizActual.size() : Math.min(filaHasta + 1, matrizActual.size());
+        limiteSuperior = Math.max(limiteInferior, Math.min(limiteSuperior, matrizActual.size()));
+        
         return new int[]{limiteInferior, limiteSuperior};
     }
     public int obtenerAltoTotal() { return altoTotalTeclado; }

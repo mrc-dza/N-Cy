@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<keyboard>
+    <row altura="1.0">
+        <key peso="1" key0="1" />
+        <key peso="1" key0="2" />
+        <key peso="1" key0="3" />
+        <key peso="1.15" key0="backspace" oculto5="backspace_word" oculto6="delete_word" />
+    </row>
+
+    <row altura="1.0">
+        <key peso="1" key0="4" />
+        <key peso="1" key0="5" />
+        <key peso="1" key0="6" />
+        <key peso="1.15" key0="-" />
+    </row>
+
+    <row altura="1.0">
+        <key peso="1" key0="7" />
+        <key peso="1" key0="8" />
+        <key peso="1" key0="9" />
+        <key peso="1.15" key0="space" oculto5="cursor_left" oculto6="cursor_right" oculto7="change_method_prev" />
+    </row>
+
+    <row altura="1.0">
+        <key peso="0.8" key0="abc" />
+        <key peso="0.7" key0="," />
+        <key peso="1" key0="0" />
+        <key peso="0.7" key0="." />
+        <key peso="0.8" key0="sym" />
+        <key peso="1.15" key0="enter" />
+    </row>
+</keyboard>

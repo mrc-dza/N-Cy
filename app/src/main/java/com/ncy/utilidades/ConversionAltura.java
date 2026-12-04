@@ -6,9 +6,6 @@ public class ConversionAltura {
     // El porcentaje mínimo (cuando el slider está en 0) será 50%
     private static final int PORCENTAJE_BASE = 50;
 
-    public static int pxAPorcentaje(int px, int base) {
-        return Math.round((px / (float) base) * 100);
-    }
 
     public static int porcentajeAProgreso(int pct) {
         // Restamos la base para mapear el porcentaje (50-150) al progreso del slider (0-100)
